@@ -3,6 +3,8 @@ package io.github.thesilver0913.xenon.loader;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.launchwrapper.Launch;
+
 import io.github.thesilver0913.xenon.ProjectXenon;
 import io.github.thesilver0913.xenon.config.Feature;
 import io.github.thesilver0913.xenon.config.XenonConfig;
@@ -34,8 +36,20 @@ public class XenonLateMixins implements ILateMixinLoader {
             .isEnabled(feature);
         if (!enabled) {
             ProjectXenon.LOG.info("Feature '{}' is disabled in config; skipping {}", feature.key, mixinConfig);
+            return false;
         }
-        return enabled;
+        if (feature == Feature.SCRIPT_CACHE && isCrossTiePresent()) {
+            ProjectXenon.LOG.info(
+                "Feature '{}' is skipped because CrossTie replaces the same part (ScriptUtil.doScript)",
+                feature.key);
+            return false;
+        }
+        return true;
+    }
+
+    /** CrossTieが入っているか（CrossTieのMixin設定ファイルがクラスパスにあるか）で判断する */
+    static boolean isCrossTiePresent() {
+        return Launch.classLoader.getResource("mixins.crosstie.json") != null;
     }
 
     @Override

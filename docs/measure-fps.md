@@ -13,10 +13,14 @@
 
    ```
    features {
+       B:fast_normals=false
        B:probe=true
        B:profile=true
+       B:script_cache=false
    }
    ```
+
+   `script_cache`と`fast_normals`は読み込みを速くする機能（段階3）。まずはこの2つを`false`にして「導入前」として測る
 
 4. ランチャーで計測用フォルダを指すプロファイルを作る。メモリ（`-Xmx8G`）などのJVM引数は本番と同じにする
 
@@ -57,6 +61,14 @@
 6. これを3回くり返し、2回目以降の `fps` と `avg`、`vehicles` の時間の中央値を使う
 
 起動の直後に出る `[profile] RTM model pack loading finished` の行（パック読み込みの時間）も、本番のPCでの値として控えておく。
+
+### 読み込みを速くする機能の確認
+
+上の計測が終わったら、`config/projectxenon.cfg` の `script_cache` と `fast_normals` を `true` にして、もう一度同じ手順で測る。
+
+- `[profile] RTM model pack loading finished` の `wall=` が短くなっているか
+- 同じ位置のスクリーンショット（F2）で、車両・レール・信号機などの見た目が `false` のときと同じか（扉・パンタグラフ・灯火の状態も含めて）
+- HC400だけは、本MODと関係なく起動のたびに旧版と新版の見た目が入れ替わることがある（同じパスのファイルを持つパックが2つあるため。docs/spec.md「段階3の記録」）。比べるときは除く
 
 ## 記録するもの
 

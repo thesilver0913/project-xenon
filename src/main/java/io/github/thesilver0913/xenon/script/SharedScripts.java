@@ -1,0 +1,133 @@
+package io.github.thesilver0913.xenon.script;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import javax.script.CompiledScript;
+import javax.script.ScriptContext;
+import javax.script.ScriptEngine;
+import javax.script.ScriptException;
+import javax.script.SimpleScriptContext;
+
+import io.github.thesilver0913.xenon.ProjectXenon;
+import jdk.nashorn.api.scripting.NashornScriptEngine;
+import jdk.nashorn.api.scripting.NashornScriptEngineFactory;
+import jdk.nashorn.api.scripting.ScriptObjectMirror;
+
+/**
+ * A3 スクリプトの事前コンパイル。
+ * <p>
+ * 元のRTM（ScriptUtil.doScript）は、呼ぶたびにNashornのエンジンを作り直し、同じスクリプトでも毎回コンパイルする。
+ * ここでは共有のエンジンを1つだけ作り、スクリプトは「ファイル名と本文」が同じものを1回だけコンパイルして使い回す。
+ * 実行のたびに新しいグローバルを作るので、スクリプト同士の変数が混ざることはない（元と同じ）。
+ * <p>
+ * このクラスは jdk.nashorn を直接参照する。KaizPatchXの ScriptUtil.init() がクラスローダーの除外設定
+ * （jdk.nashorn.）を済ませてから読み込むこと（MixinScriptUtil_SharedCompileが順番を守る）。
+ */
+public final class SharedScripts {
+
+    /** 元の ScriptUtil.doScript と同じ起動オプション */
+    private static final String[] ENGINE_ARGS = { "-doe", "--language=es6" };
+    /** 元の ScriptUtil.doScript が最初に評価する1行 */
+    private static final String MOZILLA_COMPAT = "load(\"nashorn:mozilla_compat.js\");";
+
+    private static final Object COMPILE_LOCK = new Object();
+    private static final Map<String, CompiledScript> CACHE = new ConcurrentHashMap<>();
+
+    private static volatile NashornScriptEngine shared;
+    private static volatile ClassLoader sharedLoader;
+    private static volatile CompiledScript compat;
+    private static volatile boolean disabled;
+
+    private SharedScripts() {}
+
+    /**
+     * スクリプトを評価してエンジンを返す。この仕組みを使えないときは null を返すので、呼び出し側は元の処理に戻る。
+     *
+     * @throws ScriptException スクリプトのエラー（元の処理と同じく、呼び出し側でRuntimeExceptionに包む）
+     */
+    public static ScriptEngine eval(NashornScriptEngineFactory factory, String script, String fileName)
+        throws ScriptException {
+        if (disabled || factory == null) return null;
+        ClassLoader loader = Thread.currentThread()
+            .getContextClassLoader();
+        NashornScriptEngine engine;
+        try {
+            engine = sharedEngine(factory, loader);
+        } catch (RuntimeException | LinkageError e) {
+            disable("could not create the shared script engine", e);
+            return null;
+        }
+        if (engine == null) return null; // 共有エンジンと違うクラスローダーから呼ばれた
+
+        CompiledScript compiled = compile(engine, script, fileName);
+
+        ScriptObjectMirror global = (ScriptObjectMirror) engine.createBindings();
+        XenonScriptEngine se = new XenonScriptEngine(engine, global);
+        ScriptContext ctx = se.getContext();
+        se.put(ScriptEngine.FILENAME, fileName);
+        compat.eval(ctx);
+        compiled.eval(ctx);
+        return se;
+    }
+
+    public static int cachedScriptCount() {
+        return CACHE.size();
+    }
+
+    private static NashornScriptEngine sharedEngine(NashornScriptEngineFactory factory, ClassLoader loader)
+        throws RuntimeException {
+        NashornScriptEngine engine = shared;
+        if (engine == null) {
+            synchronized (COMPILE_LOCK) {
+                engine = shared;
+                if (engine == null) {
+                    // 元の処理（factory.getScriptEngine(String...)）と同じく、呼び出したスレッドのクラスローダーを使う
+                    engine = (NashornScriptEngine) factory.getScriptEngine(ENGINE_ARGS);
+                    try {
+                        compat = engine.compile(MOZILLA_COMPAT);
+                    } catch (ScriptException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    sharedLoader = loader;
+                    shared = engine;
+                    ProjectXenon.LOG.info("[script_cache] Shared script engine created");
+                }
+            }
+        }
+        // スクリプトから見えるJavaのクラスは、エンジンを作ったときのクラスローダーで決まる。
+        // 違うクラスローダーのスレッドから呼ばれたら、見え方を変えないよう元の処理に任せる
+        return loader == sharedLoader ? engine : null;
+    }
+
+    private static CompiledScript compile(NashornScriptEngine engine, String script, String fileName)
+        throws ScriptException {
+        String key = fileName + '\u0000' + script;
+        CompiledScript compiled = CACHE.get(key);
+        if (compiled != null) return compiled;
+        synchronized (COMPILE_LOCK) {
+            compiled = CACHE.get(key);
+            if (compiled != null) return compiled;
+            // エラーメッセージに出るファイル名を元と同じにする（コンパイル時のFILENAMEが使われる）
+            ScriptContext ctx = new SimpleScriptContext();
+            ctx.setBindings(engine.createBindings(), ScriptContext.ENGINE_SCOPE);
+            ScriptContext saved = engine.getContext();
+            engine.setContext(ctx);
+            try {
+                ctx.setAttribute(ScriptEngine.FILENAME, fileName, ScriptContext.ENGINE_SCOPE);
+                compiled = engine.compile(script);
+            } finally {
+                engine.setContext(saved);
+            }
+            CACHE.put(key, compiled);
+            return compiled;
+        }
+    }
+
+    private static void disable(String reason, Throwable t) {
+        if (!disabled) {
+            disabled = true;
+            ProjectXenon.LOG.warn("[script_cache] Disabled: {}. RTM's original script handling is used.", reason, t);
+        }
+    }
+}

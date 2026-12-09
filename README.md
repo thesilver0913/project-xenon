@@ -2,7 +2,7 @@
 
 Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）に追加で入れる、非公式の改善パッチMODです。起動の遅さ・描画の重さ・不具合とクラッシュ・サーバー負荷の改善を目指しています。
 
-> 開発中です（段階0：開発環境）。まだ遊びに使える機能はありません。
+> 開発中です（段階3：読み込みの高速化）。入っている機能はまだ一部です。
 
 仕様と進み具合は [docs/spec.md](docs/spec.md) にまとめています。
 
@@ -30,6 +30,13 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 
 `config/projectxenon.cfg` で機能ごとにオンオフできます。切った機能は読み込まれず、元のRTMの挙動に戻ります。変更後はゲームを再起動してください。
 
+| 項目 | 既定 | 内容 |
+| --- | --- | --- |
+| `script_cache` | オン | 描画・音声スクリプトを1回だけコンパイルして使い回す（A3）。CrossTieが入っているときは自動で止まる |
+| `fast_normals` | オン | モデルの頂点法線の計算を速くする（A9）。計算の結果は変わらない |
+| `profile` | オフ | 計測用。読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す |
+| `probe` | オン | 動作確認用。KaizPatchXの初期化でログを1行出すだけ |
+
 ## ビルド
 
 1. JDK 25を用意する（Gradleの実行用。1.7.10向けのJava 8とJabel用のJDK 17は、Gradleが必要に応じて取得します）
@@ -56,7 +63,7 @@ KaizPatchX（LGPLv3）やCrossTie（LGPLv3）などのコードは含んでい�
 
 ## English
 
-Project Xenon is an unofficial add-on patch mod for [KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX) (RTM) on Minecraft 1.7.10. It aims to improve loading time, rendering performance, stability and server load. **Work in progress — no gameplay features yet.**
+Project Xenon is an unofficial add-on patch mod for [KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX) (RTM) on Minecraft 1.7.10. It aims to improve loading time, rendering performance, stability and server load. **Work in progress — only some features are in so far.**
 
 ### Requirements
 

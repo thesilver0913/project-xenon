@@ -19,7 +19,10 @@
     "MixinPartsRendererRender_Profile",
     "MixinRenderLargeRail_Profile",
     "MixinModelObject_Profile",
-    "MixinCachedModelUtil_Profile"
+    "MixinCachedModelUtil_Profile",
+    "MixinPolygonModel_Profile",
+    "MixinGroupObject_Profile",
+    "MixinAsyncCachedModel_Profile"
   ],
   "server": []
 }

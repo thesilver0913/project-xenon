@@ -36,7 +36,13 @@ public final class LoadProfiler {
         /** モデルの署名の計算（ModelObject.createModelSignature。init() の前後で2回呼ばれる） */
         MODEL_SIGNATURE("model_signature"),
         /** 共有モデルの詰め直し（CachedModelUtil.compact） */
-        COMPACT("compact");
+        COMPACT("compact"),
+        /** fixRTMのキャッシュからモデルの中身を復元する（CachedPolygonModel$AsyncCachedModel.ensureLoadedForSharedUse） */
+        CACHE_RESTORE("cache_restore"),
+        /** モデルの丸ごと複製（PolygonModel.deepCopy。法線の計算し直しを含む） */
+        DEEP_COPY("deep_copy"),
+        /** 部品ごとの頂点法線の計算（GroupObject.calcVertexNormals） */
+        NORMALS("normals");
 
         public final String key;
 
