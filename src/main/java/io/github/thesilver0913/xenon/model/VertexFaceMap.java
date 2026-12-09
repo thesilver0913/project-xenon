@@ -1,7 +1,12 @@
 package io.github.thesilver0913.xenon.model;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import jp.ngt.ngtlib.renderer.model.Face;
@@ -15,6 +20,8 @@ import jp.ngt.ngtlib.renderer.model.Vertex;
  * ここでは Vertex.equals と同じ基準（座標がfloatとして等しい）を保ったまま、散らばりのよいキーで引く。
  * <p>
  * calcVertexNormals の中では computeIfAbsent と get しか使われない。継承元のHashMapの中身は使わない。
+ * KaizPatchXの版が変わってほかの操作が使われたときに黙って結果が変わらないよう、キーを使う操作はすべて引き継ぎ、
+ * 中身を一覧する操作（entrySetなど）は例外を投げる。
  */
 @SuppressWarnings("serial")
 public final class VertexFaceMap extends HashMap<Vertex, List<Face>> {
@@ -44,6 +51,105 @@ public final class VertexFaceMap extends HashMap<Vertex, List<Face>> {
     @Override
     public List<Face> computeIfAbsent(Vertex key, Function<? super Vertex, ? extends List<Face>> mappingFunction) {
         return table.computeIfAbsent(keyOf(key), k -> mappingFunction.apply(key));
+    }
+
+    @Override
+    public List<Face> getOrDefault(Object key, List<Face> defaultValue) {
+        return key instanceof Vertex ? table.getOrDefault(keyOf((Vertex) key), defaultValue) : defaultValue;
+    }
+
+    @Override
+    public List<Face> putIfAbsent(Vertex key, List<Face> value) {
+        return table.putIfAbsent(keyOf(key), value);
+    }
+
+    @Override
+    public void putAll(Map<? extends Vertex, ? extends List<Face>> m) {
+        m.forEach(this::put);
+    }
+
+    @Override
+    public List<Face> remove(Object key) {
+        return key instanceof Vertex ? table.remove(keyOf((Vertex) key)) : null;
+    }
+
+    @Override
+    public boolean remove(Object key, Object value) {
+        return key instanceof Vertex && table.remove(keyOf((Vertex) key), value);
+    }
+
+    @Override
+    public List<Face> replace(Vertex key, List<Face> value) {
+        return table.replace(keyOf(key), value);
+    }
+
+    @Override
+    public boolean replace(Vertex key, List<Face> oldValue, List<Face> newValue) {
+        return table.replace(keyOf(key), oldValue, newValue);
+    }
+
+    @Override
+    public List<Face> computeIfPresent(Vertex key,
+        BiFunction<? super Vertex, ? super List<Face>, ? extends List<Face>> remappingFunction) {
+        return table.computeIfPresent(keyOf(key), (k, v) -> remappingFunction.apply(key, v));
+    }
+
+    @Override
+    public List<Face> compute(Vertex key,
+        BiFunction<? super Vertex, ? super List<Face>, ? extends List<Face>> remappingFunction) {
+        return table.compute(keyOf(key), (k, v) -> remappingFunction.apply(key, v));
+    }
+
+    @Override
+    public List<Face> merge(Vertex key, List<Face> value,
+        BiFunction<? super List<Face>, ? super List<Face>, ? extends List<Face>> remappingFunction) {
+        return table.merge(keyOf(key), value, remappingFunction);
+    }
+
+    @Override
+    public boolean containsValue(Object value) {
+        return table.containsValue(value);
+    }
+
+    @Override
+    public Set<Vertex> keySet() {
+        throw unsupported();
+    }
+
+    @Override
+    public Collection<List<Face>> values() {
+        throw unsupported();
+    }
+
+    @Override
+    public Set<Map.Entry<Vertex, List<Face>>> entrySet() {
+        throw unsupported();
+    }
+
+    @Override
+    public void forEach(BiConsumer<? super Vertex, ? super List<Face>> action) {
+        throw unsupported();
+    }
+
+    @Override
+    public void replaceAll(BiFunction<? super Vertex, ? super List<Face>, ? extends List<Face>> function) {
+        throw unsupported();
+    }
+
+    @Override
+    public Object clone() {
+        throw unsupported();
+    }
+
+    @Override
+    public String toString() {
+        return "VertexFaceMap(size=" + table.size() + ")";
+    }
+
+    private static UnsupportedOperationException unsupported() {
+        return new UnsupportedOperationException(
+            "VertexFaceMap supports key lookups only (Project Xenon fast_normals). "
+                + "Turn off fast_normals in config/projectxenon.cfg if this happens.");
     }
 
     @Override

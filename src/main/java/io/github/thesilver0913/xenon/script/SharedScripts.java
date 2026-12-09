@@ -7,7 +7,6 @@ import javax.script.CompiledScript;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
-import javax.script.SimpleScriptContext;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
 import jdk.nashorn.api.scripting.NashornScriptEngine;
@@ -31,6 +30,13 @@ public final class SharedScripts {
     /** 元の ScriptUtil.doScript が最初に評価する1行 */
     private static final String MOZILLA_COMPAT = "load(\"nashorn:mozilla_compat.js\");";
 
+    /**
+     * 使い回すスクリプトの上限。パックのスクリプトは数百本なので普通は届かない。
+     * MCTEの編集フィルター（EditFilterCustom）のように利用者が書いた本文を評価する所もあるので、
+     * 際限なく増えないよう、上限を超えたら一度空にする。
+     */
+    private static final int CACHE_LIMIT = 4096;
+
     private static final Object COMPILE_LOCK = new Object();
     private static final Map<String, CompiledScript> CACHE = new ConcurrentHashMap<>();
 
@@ -38,6 +44,7 @@ public final class SharedScripts {
     private static volatile ClassLoader sharedLoader;
     private static volatile CompiledScript compat;
     private static volatile boolean disabled;
+    private static volatile boolean loaderMismatchLogged;
 
     private SharedScripts() {}
 
@@ -97,7 +104,16 @@ public final class SharedScripts {
         }
         // スクリプトから見えるJavaのクラスは、エンジンを作ったときのクラスローダーで決まる。
         // 違うクラスローダーのスレッドから呼ばれたら、見え方を変えないよう元の処理に任せる
-        return loader == sharedLoader ? engine : null;
+        if (loader == sharedLoader) return engine;
+        if (!loaderMismatchLogged) {
+            loaderMismatchLogged = true;
+            ProjectXenon.LOG.info(
+                "[script_cache] A script was requested from thread '{}' with a different class loader; "
+                    + "RTM's original script handling is used for such calls",
+                Thread.currentThread()
+                    .getName());
+        }
+        return null;
     }
 
     private static CompiledScript compile(NashornScriptEngine engine, String script, String fileName)
@@ -108,16 +124,14 @@ public final class SharedScripts {
         synchronized (COMPILE_LOCK) {
             compiled = CACHE.get(key);
             if (compiled != null) return compiled;
-            // エラーメッセージに出るファイル名を元と同じにする（コンパイル時のFILENAMEが使われる）
-            ScriptContext ctx = new SimpleScriptContext();
-            ctx.setBindings(engine.createBindings(), ScriptContext.ENGINE_SCOPE);
-            ScriptContext saved = engine.getContext();
-            engine.setContext(ctx);
-            try {
-                ctx.setAttribute(ScriptEngine.FILENAME, fileName, ScriptContext.ENGINE_SCOPE);
-                compiled = engine.compile(script);
-            } finally {
-                engine.setContext(saved);
+            // エラーメッセージに出るファイル名を元と同じにする（コンパイル時の既定の置き場所のFILENAMEが使われる）。
+            // 既定の置き場所（共有エンジン自身のグローバル）でコンパイルし、スクリプトごとにグローバルを作らない。
+            // コンパイル済みスクリプトは、コンパイルしたときのグローバルを持ち続けるため（1本あたり約50KB）
+            engine.put(ScriptEngine.FILENAME, fileName);
+            compiled = engine.compile(script);
+            if (CACHE.size() >= CACHE_LIMIT) {
+                ProjectXenon.LOG.info("[script_cache] Cache reached {} scripts; clearing it", CACHE_LIMIT);
+                CACHE.clear();
             }
             CACHE.put(key, compiled);
             return compiled;

@@ -2,6 +2,8 @@ package io.github.thesilver0913.xenon.loader;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.launchwrapper.Launch;
 
@@ -18,6 +20,8 @@ import io.github.tox1cozz.mixinbooterlegacy.LateMixin;
  */
 @LateMixin
 public class XenonLateMixins implements ILateMixinLoader {
+
+    private static final Set<String> QUEUED = ConcurrentHashMap.newKeySet();
 
     @Override
     public List<String> getMixinConfigs() {
@@ -55,5 +59,11 @@ public class XenonLateMixins implements ILateMixinLoader {
     @Override
     public void onMixinConfigQueued(String mixinConfig) {
         ProjectXenon.LOG.info("Queued mixin config {}", mixinConfig);
+        QUEUED.add(mixinConfig);
+    }
+
+    /** 実際に読み込まれた機能か（設定でオンでも、CrossTieなどで止めたものはfalse） */
+    public static boolean isQueued(Feature feature) {
+        return QUEUED.contains(feature.mixinConfig);
     }
 }

@@ -8,6 +8,7 @@ import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import io.github.thesilver0913.xenon.config.Feature;
 import io.github.thesilver0913.xenon.config.XenonConfig;
+import io.github.thesilver0913.xenon.loader.XenonLateMixins;
 
 /**
  * Project Xenon本体。KaizPatchX（RTM）への差し替えはすべてMixinで行い、ここでは設定の状態を記録するだけ。
@@ -35,7 +36,7 @@ public class ProjectXenon {
             if (sb.length() > 0) sb.append(", ");
             sb.append(feature.key)
                 .append('=')
-                .append(config.isEnabled(feature) ? "on" : "off");
+                .append(!config.isEnabled(feature) ? "off" : XenonLateMixins.isQueued(feature) ? "on" : "skipped");
         }
         LOG.info("{} {} loaded. Features: {}", NAME, Tags.VERSION, sb);
 
