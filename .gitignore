@@ -105,7 +105,7 @@ layout.json
 
 # Project Xenon #
 ## KaizPatchXなど、再配布しないjar（READMEの手順で各自が置く） ##
-libs/*.jar
+libs/**/*.jar
 
 ## RTMのパック（改造の許可をもらったものでもリポジトリには入れない） ##
 *.zip

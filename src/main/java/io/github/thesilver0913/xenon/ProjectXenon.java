@@ -3,6 +3,7 @@ package io.github.thesilver0913.xenon;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import io.github.thesilver0913.xenon.config.Feature;
@@ -37,5 +38,13 @@ public class ProjectXenon {
                 .append(config.isEnabled(feature) ? "on" : "off");
         }
         LOG.info("{} {} loaded. Features: {}", NAME, Tags.VERSION, sb);
+
+        if (config.isEnabled(Feature.PROFILE) && event.getSide()
+            .isClient()) {
+            // RenderProfilerはクライアントのクラスを使うので、クライアントのときだけ読み込む
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new io.github.thesilver0913.xenon.profile.RenderProfiler());
+        }
     }
 }

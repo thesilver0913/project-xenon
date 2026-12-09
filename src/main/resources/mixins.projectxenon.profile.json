@@ -1,0 +1,25 @@
+{
+  "required": false,
+  "minVersion": "0.8.5-GTNH",
+  "package": "io.github.thesilver0913.xenon.mixins.profile",
+  "refmap": "mixins.projectxenon.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "MixinModelPackLoadThread_Profile",
+    "MixinModelPackManager_Profile",
+    "MixinScriptUtil_Profile",
+    "MixinNGTJson_Profile"
+  ],
+  "client": [
+    "MixinModelPackManagerClient_Profile",
+    "MixinPartsRenderer_Profile",
+    "MixinCachedPolygonModel_Profile",
+    "MixinRenderVehicleBase_Profile",
+    "MixinPartsRendererRender_Profile",
+    "MixinRenderLargeRail_Profile",
+    "MixinModelObject_Profile",
+    "MixinCachedModelUtil_Profile"
+  ],
+  "server": []
+}

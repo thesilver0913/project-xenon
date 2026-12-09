@@ -7,7 +7,7 @@ tasks.matching { it.name in xenonRunTasks }.configureEach {
     // 自動では読まれないため、起動時の引数で明示する。
     jvmArgs("-Dfml.coreMods.load=jp.kaiz.kaizpatch.asm.ModelPackLoader")
     // テンプレートの既定は最大6GB。メモリ8GBの開発機ではGradleと合わせて足りなくなるため絞る。
-    // パックを入れて計測するときは、ここを見直す。
+    // パックを入れて計測するときは `-Pxenon.maxHeap=3G` のように上書きする。
     minHeapSize = "512M"
-    maxHeapSize = "2G"
+    maxHeapSize = providers.gradleProperty("xenon.maxHeap").getOrElse("2G")
 }

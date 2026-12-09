@@ -6,4 +6,11 @@
 
 dependencies {
     devOnlyNonPublishable(rfg.deobf(files("libs/KaizPatchX-1.10.4.jar")))
+
+    // 計測や併用の確認のために、開発用クライアント・サーバーでだけ読み込むMOD。
+    // libs/runtime/ に置いた配布用jarを開発用の名前に戻して読み込む（置かなければ何もしない）。
+    // 例：パックのスクリプトが使うMinFo。jarはリポジトリに入れない（.gitignoreで除外）。
+    fileTree("libs/runtime") { include "*.jar" }.files.sort().each { jar ->
+        runtimeOnlyNonPublishable(rfg.deobf(files(jar)))
+    }
 }

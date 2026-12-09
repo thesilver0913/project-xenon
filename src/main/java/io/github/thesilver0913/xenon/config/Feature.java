@@ -8,7 +8,11 @@ public enum Feature {
 
     /** 段階0の動作確認用。KaizPatchXの初期化（RTMCore.preInit）でログを1行出すだけ。 */
     PROBE("probe", "mixins.projectxenon.probe.json", true,
-        "Stage 0 check: logs one line when KaizPatchX (RTMCore.preInit) initializes. No gameplay effect.");
+        "Stage 0 check: logs one line when KaizPatchX (RTMCore.preInit) initializes. No gameplay effect."),
+
+    /** 計測用。パックの読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す。挙動は変えない。 */
+    PROFILE("profile", "mixins.projectxenon.profile.json", false,
+        "Measurement: logs RTM model pack loading time and, in game, frame time and RTM render time every 10 s (prefix [profile]). No gameplay effect.");
 
     /** cfgファイルでの項目名 */
     public final String key;

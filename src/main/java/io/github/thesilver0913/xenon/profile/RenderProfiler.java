@@ -1,0 +1,120 @@
+package io.github.thesilver0913.xenon.profile;
+
+import java.util.Arrays;
+
+import net.minecraft.client.Minecraft;
+
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import io.github.thesilver0913.xenon.ProjectXenon;
+
+/**
+ * 描画の重さを測る（段階2の計測用、クライアントだけ）。
+ * 1フレームの長さと、RTMの車両・レールの描画にかかった時間を、10秒ごとにログへ出す。
+ * Mixinから呼ばれるカウンターは描画スレッドだけで触るので、同期はしない。
+ */
+public final class RenderProfiler {
+
+    private static final long INTERVAL_NANOS = 10_000_000_000L;
+    private static final int MAX_FRAMES = 4096;
+
+    // Mixinから足し込む値（描画スレッドだけ）
+    private static long vehicleNanos;
+    private static int vehicleCount;
+    private static long vehicleStart;
+    private static int scriptRenderCalls;
+    private static int pickPasses;
+    private static long railNanos;
+    private static int railCount;
+    private static long railStart;
+
+    private final long[] frameNanos = new long[MAX_FRAMES];
+    private int frames;
+    private long lastFrameStart;
+    private long intervalStart;
+
+    public static void vehicleBegin() {
+        vehicleStart = System.nanoTime();
+    }
+
+    public static void vehicleEnd() {
+        vehicleNanos += System.nanoTime() - vehicleStart;
+        vehicleCount++;
+    }
+
+    public static void scriptRender(boolean pick) {
+        scriptRenderCalls++;
+        if (pick) pickPasses++;
+    }
+
+    public static void railBegin() {
+        railStart = System.nanoTime();
+    }
+
+    public static void railEnd() {
+        railNanos += System.nanoTime() - railStart;
+        railCount++;
+    }
+
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        long now = System.nanoTime();
+        if (Minecraft.getMinecraft().theWorld == null) {
+            // タイトル画面などでは測らない
+            reset(now);
+            lastFrameStart = 0;
+            return;
+        }
+        if (lastFrameStart != 0 && frames < MAX_FRAMES) {
+            frameNanos[frames++] = now - lastFrameStart;
+        }
+        lastFrameStart = now;
+        if (intervalStart == 0) {
+            reset(now);
+        } else if (now - intervalStart >= INTERVAL_NANOS && frames > 0) {
+            report(now);
+            reset(now);
+        }
+    }
+
+    private void report(long now) {
+        long[] sorted = Arrays.copyOf(frameNanos, frames);
+        Arrays.sort(sorted);
+        long sum = 0;
+        for (long v : sorted) sum += v;
+        double avgMs = sum / 1e6 / frames;
+        double p99Ms = sorted[Math.min(frames - 1, (int) Math.ceil(frames * 0.99) - 1)] / 1e6;
+        double maxMs = sorted[frames - 1] / 1e6;
+        double seconds = (now - intervalStart) / 1e9;
+        ProjectXenon.LOG.info(
+            String.format(
+                "[profile] frames: fps=%.1f, avg=%.2f ms, p99=%.2f ms, max=%.2f ms (%d frames / %.1f s)",
+                frames / seconds,
+                avgMs,
+                p99Ms,
+                maxMs,
+                frames,
+                seconds));
+        ProjectXenon.LOG.info(
+            String.format(
+                "[profile] rtm per frame: vehicles=%.1f (%.2f ms), script render calls=%.1f (pick passes %.1f), rails=%.1f (%.2f ms)",
+                vehicleCount / (double) frames,
+                vehicleNanos / 1e6 / frames,
+                scriptRenderCalls / (double) frames,
+                pickPasses / (double) frames,
+                railCount / (double) frames,
+                railNanos / 1e6 / frames));
+    }
+
+    private void reset(long now) {
+        frames = 0;
+        intervalStart = now;
+        vehicleNanos = 0;
+        vehicleCount = 0;
+        scriptRenderCalls = 0;
+        pickPasses = 0;
+        railNanos = 0;
+        railCount = 0;
+    }
+}
