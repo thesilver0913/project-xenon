@@ -27,6 +27,14 @@ public enum Feature {
             + "and when parsing a model without cache). The result is the same."),
 
     /**
+     * A9b 描画スクリプトがモデルに触れないとき、init() の前のモデルの複製を省く。
+     * settings.verify_skip_init_copy で、省かずに判断が正しいかだけを確かめられる。
+     */
+    SKIP_INIT_COPY("skip_init_copy", "mixins.projectxenon.copyskip.json", true,
+        "A9b: skip copying a model before its render script's init() when the script never touches the model.\n"
+            + "Requires fix_model_init_race. See settings.verify_skip_init_copy to check it on your packs."),
+
+    /**
      * C2 複数スレッドでパックを読み込むと、共有モデル（台車など）の部品が空になり表示されなくなる不具合の修正。
      * parallel_load はこの修正が入っているときだけスレッドを増やす。
      */

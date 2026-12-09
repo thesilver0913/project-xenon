@@ -48,6 +48,11 @@ public class XenonLateMixins implements ILateMixinLoader {
                 feature.key);
             return false;
         }
+        if (feature == Feature.SKIP_INIT_COPY && !XenonConfig.get()
+            .isEnabled(Feature.FIX_MODEL_INIT_RACE)) {
+            ProjectXenon.LOG.info("Feature '{}' is skipped because fix_model_init_race is off", feature.key);
+            return false;
+        }
         return true;
     }
 

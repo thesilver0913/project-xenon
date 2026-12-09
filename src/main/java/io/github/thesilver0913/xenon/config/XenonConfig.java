@@ -25,6 +25,8 @@ public final class XenonConfig {
     private final Map<Feature, Boolean> enabled = new EnumMap<>(Feature.class);
     /** A2 並列読み込みのスレッド数。0なら自動（CPUのコア数−1、最低1） */
     private final int loadThreads;
+    /** A9b の確認モード */
+    private final boolean verifySkipInitCopy;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -46,6 +48,12 @@ public final class XenonConfig {
             64,
             "parallel_load: number of threads for RTM model pack loading. 0 = automatic (CPU cores - 1, at least 1).\n"
                 + "Used only when RTM's \"ModelPack load speed\" is 2 (the default).");
+        this.verifySkipInitCopy = cfg.getBoolean(
+            "verify_skip_init_copy",
+            CATEGORY_SETTINGS,
+            false,
+            "skip_init_copy: do not skip anything, but log a warning for each script that was judged 'untouched'\n"
+                + "and still changed its model. Use once after adding packs, then set back to false.");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -69,6 +77,10 @@ public final class XenonConfig {
             Runtime.getRuntime()
                 .availableProcessors() - 1,
             1);
+    }
+
+    public boolean verifySkipInitCopy() {
+        return verifySkipInitCopy;
     }
 
     public boolean isEnabled(Feature feature) {
