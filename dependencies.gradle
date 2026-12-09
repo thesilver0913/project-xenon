@@ -1,0 +1,9 @@
+// 依存関係。書ける構成（devOnlyNonPublishable など）はGTNHのExampleModテンプレートの説明を参照。
+//
+// KaizPatchXのjarはリポジトリにも配布物にも入れない。READMEの手順で libs/ に置く。
+// 配布用のjarは難読化済み（SRG名）なので、RFGで開発用の名前に戻してから使う。
+// devOnlyNonPublishable：コンパイルと開発用クライアントの両方で読み込み、公開する依存には含めない。
+
+dependencies {
+    devOnlyNonPublishable(rfg.deobf(files("libs/KaizPatchX-1.10.4.jar")))
+}

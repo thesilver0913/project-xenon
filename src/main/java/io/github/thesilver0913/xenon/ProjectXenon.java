@@ -1,0 +1,41 @@
+package io.github.thesilver0913.xenon;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import io.github.thesilver0913.xenon.config.Feature;
+import io.github.thesilver0913.xenon.config.XenonConfig;
+
+/**
+ * Project Xenon本体。KaizPatchX（RTM）への差し替えはすべてMixinで行い、ここでは設定の状態を記録するだけ。
+ * acceptableRemoteVersions = "*"：サーバーとクライアントの片側にだけ入っていても接続できるようにする。
+ */
+@Mod(
+    modid = ProjectXenon.MODID,
+    name = ProjectXenon.NAME,
+    version = Tags.VERSION,
+    acceptedMinecraftVersions = "[1.7.10]",
+    dependencies = "required-after:RTM",
+    acceptableRemoteVersions = "*")
+public class ProjectXenon {
+
+    public static final String MODID = "projectxenon";
+    public static final String NAME = "Project Xenon";
+    public static final Logger LOG = LogManager.getLogger("ProjectXenon");
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        // 遅延Mixinの段階ですでに読んでいれば、その内容を使う
+        XenonConfig config = XenonConfig.get();
+        StringBuilder sb = new StringBuilder();
+        for (Feature feature : Feature.values()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(feature.key)
+                .append('=')
+                .append(config.isEnabled(feature) ? "on" : "off");
+        }
+        LOG.info("{} {} loaded. Features: {}", NAME, Tags.VERSION, sb);
+    }
+}

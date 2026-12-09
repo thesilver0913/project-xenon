@@ -1,0 +1,13 @@
+// テンプレートの標準ビルドに足す設定。
+
+def xenonRunTasks = ["runClient", "runServer", "runClient17", "runServer17", "runClient21", "runServer21", "runClient25", "runServer25"]
+
+tasks.matching { it.name in xenonRunTasks }.configureEach {
+    // KaizPatchXは独自のcoremod（ModelPackLoader）を持つ。開発環境ではクラスパス上のcoremodは
+    // 自動では読まれないため、起動時の引数で明示する。
+    jvmArgs("-Dfml.coreMods.load=jp.kaiz.kaizpatch.asm.ModelPackLoader")
+    // テンプレートの既定は最大6GB。メモリ8GBの開発機ではGradleと合わせて足りなくなるため絞る。
+    // パックを入れて計測するときは、ここを見直す。
+    minHeapSize = "512M"
+    maxHeapSize = "2G"
+}

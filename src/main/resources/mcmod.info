@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Unofficial add-on patch for KaizPatchX (RTM) that improves loading time, rendering, stability and server load. Requires KaizPatchX and UniMixins.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "",
+		"updateUrl": "",
+		"authorList": ["Katsuragi Hinata (葛城ひなた)"],
+		"credits": "",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["RTM"],
+		"dependencies": ["RTM"],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}
