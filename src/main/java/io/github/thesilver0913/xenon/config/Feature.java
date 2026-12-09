@@ -26,6 +26,22 @@ public enum Feature {
         "A9: speed up vertex normal calculation of RTM models (used when copying a model for script init\n"
             + "and when parsing a model without cache). The result is the same."),
 
+    /**
+     * C2 複数スレッドでパックを読み込むと、共有モデル（台車など）の部品が空になり表示されなくなる不具合の修正。
+     * parallel_load はこの修正が入っているときだけスレッドを増やす。
+     */
+    FIX_MODEL_INIT_RACE("fix_model_init_race", "mixins.projectxenon.fix_model_init.json", true,
+        "C2 fix: with several loading threads, a model shared by several model sets (e.g. bogies) could end up\n"
+            + "with no parts and stay invisible. Required by parallel_load."),
+
+    /**
+     * A2 並列読み込み。KaizPatchXの既定（loadSpeed=2）では読み込みのスレッド数が「コア数÷3」なので、
+     * 4コアでは1本になる。これを「コア数−1」（設定で変えられる）にする。
+     */
+    PARALLEL_LOAD("parallel_load", "mixins.projectxenon.parallel.json", true,
+        "A2: load RTM model packs with more threads (default: CPU cores - 1, see settings.load_threads).\n"
+            + "RTM's own default uses cores / 3, which is a single thread on a 4-core CPU."),
+
     /** 計測用。パックの読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す。挙動は変えない。 */
     PROFILE("profile", "mixins.projectxenon.profile.json", false,
         "Measurement: logs RTM model pack loading time and, in game, frame time and RTM render time every 10 s (prefix [profile]). No gameplay effect.");

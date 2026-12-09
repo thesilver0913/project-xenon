@@ -20,7 +20,11 @@ public final class XenonConfig {
 
     private static XenonConfig instance;
 
+    public static final String CATEGORY_SETTINGS = "settings";
+
     private final Map<Feature, Boolean> enabled = new EnumMap<>(Feature.class);
+    /** A2 並列読み込みのスレッド数。0なら自動（CPUのコア数−1、最低1） */
+    private final int loadThreads;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -33,6 +37,15 @@ public final class XenonConfig {
             boolean value = cfg.getBoolean(feature.key, CATEGORY_FEATURES, feature.defaultEnabled, feature.comment);
             enabled.put(feature, value);
         }
+        cfg.addCustomCategoryComment(CATEGORY_SETTINGS, "Detailed settings for each feature.");
+        this.loadThreads = cfg.getInt(
+            "load_threads",
+            CATEGORY_SETTINGS,
+            0,
+            0,
+            64,
+            "parallel_load: number of threads for RTM model pack loading. 0 = automatic (CPU cores - 1, at least 1).\n"
+                + "Used only when RTM's \"ModelPack load speed\" is 2 (the default).");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -47,6 +60,15 @@ public final class XenonConfig {
                     FILE_NAME));
         }
         return instance;
+    }
+
+    /** A2 並列読み込みで使うスレッド数（自動のときはここで決める） */
+    public int loadThreads() {
+        if (loadThreads > 0) return loadThreads;
+        return Math.max(
+            Runtime.getRuntime()
+                .availableProcessors() - 1,
+            1);
     }
 
     public boolean isEnabled(Feature feature) {

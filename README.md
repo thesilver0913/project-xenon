@@ -34,6 +34,8 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 | --- | --- | --- |
 | `script_cache` | オン | 描画・音声スクリプトを1回だけコンパイルして使い回す（A3）。CrossTieが入っているときは自動で止まる |
 | `fast_normals` | オン | モデルの頂点法線の計算を速くする（A9）。計算の結果は変わらない |
+| `parallel_load` | オン | パックを複数のスレッドで読み込む（A2）。スレッド数は `settings` の `load_threads`（0なら「コア数−1」）。RTMの「ModelPack load speed」が2（既定）のときだけ効く |
+| `fix_model_init_race` | オン | 複数スレッドで読み込むと、台車など共有のモデルが表示されなくなることがある不具合を直す（C2）。`parallel_load` に必要 |
 | `profile` | オフ | 計測用。読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す |
 | `probe` | オン | 動作確認用。KaizPatchXの初期化でログを1行出すだけ |
 
