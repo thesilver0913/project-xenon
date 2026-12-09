@@ -29,6 +29,9 @@ public final class SharedScripts {
     private static final String[] ENGINE_ARGS = { "-doe", "--language=es6" };
     /** 元の ScriptUtil.doScript が最初に評価する1行 */
     private static final String MOZILLA_COMPAT = "load(\"nashorn:mozilla_compat.js\");";
+    /** load() に渡す名前（エラーの表示に出る）と、Nashornの中の本文の場所 */
+    private static final String COMPAT_NAME = "nashorn:mozilla_compat.js";
+    private static final String COMPAT_RESOURCE = "jdk/nashorn/internal/runtime/resources/mozilla_compat.js";
 
     /**
      * 使い回すスクリプトの上限。パックのスクリプトは数百本なので普通は届かない。
@@ -92,7 +95,7 @@ public final class SharedScripts {
                     // 元の処理（factory.getScriptEngine(String...)）と同じく、呼び出したスレッドのクラスローダーを使う
                     engine = (NashornScriptEngine) factory.getScriptEngine(ENGINE_ARGS);
                     try {
-                        compat = engine.compile(MOZILLA_COMPAT);
+                        compat = compileCompat(engine);
                     } catch (ScriptException e) {
                         throw new IllegalStateException(e);
                     }
@@ -114,6 +117,36 @@ public final class SharedScripts {
                     .getName());
         }
         return null;
+    }
+
+    /**
+     * 互換スクリプト（mozilla_compat.js）を用意する。元は実行のたびに load() で読み込み直すので、そのつど読み込みと
+     * キャッシュの照合が走る（パック全体で約2.4秒）。ここではNashornの中にある同じファイルの本文を1回だけコンパイルし、
+     * 各グローバルでそれを実行する。load() と同じく、グローバルを this としてトップレベルで実行される。
+     * 本文が見つからないときは、元と同じ load() の1行を使う。
+     */
+    private static CompiledScript compileCompat(NashornScriptEngine engine) throws ScriptException {
+        String source = readCompatSource();
+        if (source == null) {
+            ProjectXenon.LOG.info("[script_cache] mozilla_compat.js was not found; using load() for each script");
+            return engine.compile(MOZILLA_COMPAT);
+        }
+        engine.put(ScriptEngine.FILENAME, COMPAT_NAME);
+        return engine.compile(source);
+    }
+
+    private static String readCompatSource() {
+        ClassLoader cl = NashornScriptEngineFactory.class.getClassLoader();
+        try (java.io.InputStream in = cl != null ? cl.getResourceAsStream(COMPAT_RESOURCE)
+            : ClassLoader.getSystemResourceAsStream(COMPAT_RESOURCE)) {
+            if (in == null) return null;
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
+            return new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     private static CompiledScript compile(NashornScriptEngine engine, String script, String fileName)
