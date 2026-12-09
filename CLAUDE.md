@@ -12,7 +12,7 @@ Minecraft 1.7.10のRTM（KaizPatchX）の不都合（起動の遅さ・描画の
 - 差し替えはUniMixins経由のMixinだけで行う。ASMの直接書き換えは使わない。`@Overwrite`は使わず、`@Inject`・`@Redirect`・MixinExtrasの`@WrapOperation`で済ませる
 - 機能ごとにMixin設定ファイルを分け、設定で切った機能はその設定ごと読み込まない
 - セーブデータの形式は変えない。本MODを外しても同じワールドが開けること
-- KaizPatchX（LGPLv3）、CrossTie（GPLv3）、fixRTM、Angelicaなどは**読んで挙動を確かめるだけ**。コードは写さない
+- KaizPatchX（LGPLv3）、CrossTie（LGPLv3）、fixRTM、Angelicaなどは**読んで挙動を確かめるだけ**。コードは写さない
 - 画面サンプル・テストデータ・ログの例などに本名を出さない。人名が要るときは「ひなた」を使う
 - 公開物のクレジットは活動名「葛城ひなた」（X: @k_hinata_vrc）
 - 返答・コメント・ドキュメントは日本語

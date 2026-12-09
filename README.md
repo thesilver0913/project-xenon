@@ -50,7 +50,7 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 
 [MIT](LICENSE)。© 2026 葛城ひなた（X: [@k_hinata_vrc](https://x.com/k_hinata_vrc)）
 
-KaizPatchX（LGPLv3）やCrossTie（GPLv3）などのコードは含んでいません。
+KaizPatchX（LGPLv3）やCrossTie（LGPLv3）などのコードは含んでいません。
 
 ---
 

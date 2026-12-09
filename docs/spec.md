@@ -18,7 +18,7 @@ JTOが完成するまでの間も1.7.10で快適に遊べるようにし、あ�
 KaizPatchXの本体には手を入れず、Mixinで必要な箇所だけを差し替える。どの機能も設定で個別に切れるようにし、外せば元のRTMに戻る状態を保つ。
 
 - **形**：追加MOD。KaizPatchXの jar は書き換えず、配布もしない
-- **ライセンス**：MIT。KaizPatchX（LGPLv3）とCrossTie（GPLv3）は読んで挙動を確かめるだけで、コードは写さない。JTOと同じ扱い
+- **ライセンス**：MIT。KaizPatchX（LGPLv3）とCrossTie（LGPLv3）は読んで挙動を確かめるだけで、コードは写さない。JTOと同じ扱い
 - **ワールドとパックの互換**：セーブデータの形式は変えない。本MODを外しても同じワールドが開けること
 - **サーバーとクライアント**：描画と読み込みの機能はクライアントだけで効く。同期や処理の修正はサーバー側にも入れる。片側だけでも起動はできること
 - **既存の最適化MODとの共存**：CrossTieと同じ箇所は差し替えない。同じ処理に触れる機能は、CrossTieを検出したら自動で止める
@@ -352,7 +352,7 @@ RTMは車両1両ごと、台車1つごとに別々のエンティティとして
 ### 段階
 
 - [x] 段階0：開発環境（RetroFuturaGradle、UniMixins、KaizPatchXを依存に入れた空のMODが起動する）。2026-12-09完了。記録は下の「段階0の記録」
-- [ ] 段階1：KaizPatchXの読み込みと描画の処理を読み、差し替え点の一覧を作る。CrossTieの差し替え点も並べる
+- [x] 段階1：KaizPatchXの読み込みと描画の処理を読み、差し替え点の一覧を作る。CrossTieの差し替え点も並べる。2026-12-09完了。記録は下の「段階1の記録」
 - [ ] 段階2：導入前の計測（起動時間、FPS、TPS、スクリーンショット）
 - [ ] 段階3：機能A（A1〜A3）とD1・D2
 - [ ] 段階4：機能C1（クラッシュさせない処理）
@@ -407,3 +407,81 @@ RTMは車両1両ごと、台車1つごとに別々のエンティティとして
 | 本MODを外しても同じワールドが開ける | 開発用サーバーで作ったワールドを、本MODを除いた複製のビルド（KaizPatchXだけ）で開けた。出たのはFMLの定型の警告`This world was saved with mod projectxenon which appears to be missing`だけ（登録したブロック・アイテムはないので、データの欠けはない） |
 
 ワールドの確認はサーバーで行った。クライアントでの確認は、描画ソフト（llvmpipe）とメモリの制約があるため、段階2の計測環境を作るときにあわせて行う。
+
+## 段階1の記録（2026-12-09）
+
+KaizPatchX 1.10.4（タグ `v1.10.4`）とCrossTie（`62dc15b`、2026-12-08）のソースを読んだ。どちらも読むだけで、コードは写していない。CrossTieの差し替え点の全一覧は [crosstie-targets.md](crosstie-targets.md)。
+
+### 仕様の前提が変わったこと
+
+| 項目 | 分かったこと | 仕様への影響 |
+| --- | --- | --- |
+| A1 モデルのキャッシュ | KaizPatchXはfixRTM由来のモデルキャッシュをすでに持つ（`fixrtm.model.CachedPolygonModel`、置き場所は`.minecraft/fixrtm-cache`、パックのSHA-1で作り直し）。スクリプトで形を変えたモデルも別に保存する | A1は新しく作らない。段階2でキャッシュが効いているか（命中率と所要時間）を測り、足りない部分（D2の並べ替え、A6の焼き込み）だけを足す |
+| A2 並列読み込み | `ModelPackLoadThread.loadModelFromConfig`がJSONの登録を並列に行う。スレッド数は`RTMConfig.loadSpeed`で、既定は「コア数÷3」（最低1）。1は1本、3はwork stealing | A2は「既定のスレッド数を見直す」程度に縮む。CrossTieも`ModelPackLoadSpeedMixin`で同じ箇所を変えている |
+| 起動時にやっていること | クライアントでは、モデルセットの登録（`ModelPackManager.registerModelset`）のときに、モデルの読み込み・描画スクリプトのコンパイル・スクリプトの`init()`がすべて行われる。描くときまで遅らせる仕組みはない | A3（スクリプト）とA8（裏での読み込み）が起動時間に効く本命。本番で「初めて車両を見たときの引っかかり」があるなら、原因は表示リストの初回作成（`Parts.render`）の可能性が高い |
+| A3 スクリプト | `ScriptUtil.doScript`は呼ぶたびにNashornのエンジンを新しく作り、スクリプト全体を評価する（コンパイル結果を使い回さない）。スクリプトの本文は`ModelPackManager.getScript`がファイル名ごとにキャッシュしている | A3の効果は大きい見込み。ただしCrossTieが`doScript`をASMと`@Overwrite`の両方で置き換えているので、CrossTieがいるときは本MODのA3を止める |
+| H3 今いるレールの記憶 | 台車は`currentRailObj`で今いるレールを覚えていて、同じレールなら探し直さない。毎tickの探索は座標からTileEntityを引く処理（`TileEntityLargeRailBase.getRailFromCoordinates`）で、もともと軽い | H3の効果は小さい見込み。代わりに、台車ごとに毎tick呼ぶ`loadChunk`と、周囲のエンティティ探し（`EntityBogie.updateCollision`）を測る |
+| G2 編成の更新 | 速度と移動の計算は、先頭車だけが`Formation.updateTrainMovement`で行っている | G2はすでに実装されている部分が多い。段階2で残りの重さを測ってから決める |
+| CrossTieのライセンス | GPLv3ではなくLGPLv3（KaizPatchXと同じ形の例外つき） | 表記を直した。読むだけでコードは写さない扱いは変えない |
+
+### KaizPatchXの差し替え点
+
+クラス名は`jp.ngt.`を省いた。「CrossTie」の列は、同じメソッドをCrossTieが差し替えているか（◯：`@Inject`など、●：`@Overwrite`かASMで中身を置き換え、—：触れていない）。●のメソッドには本MODは書かない。◯でも同じ処理に効く機能は、CrossTieを検出したら止める。
+
+#### 読み込み（機能A）
+
+| 機能 | クラス | メソッド | 中身 | CrossTie |
+| --- | --- | --- | --- | --- |
+| A2 | `rtm.modelpack.ModelPackLoadThread` | `loadModelFromConfig` | `Model*.json`を集めてスレッドプールで登録する | ◯ |
+| A2・A8 | `rtm.modelpack.ModelPackManager` | `registerModelset` | JSONを読んでモデルセットを作る（クライアントではここでモデル・スクリプトまで読む） | — |
+| A1・A6 | `rtm.modelpack.ModelPackManager` | `loadModel`・`loadModelDirect`（private） | モデルファイルの共有と読み込み | ◯（`getModelFile`など） |
+| A1・A6 | `kaizpatch.fixrtm.model.ModelLoaderKt` | `loadModel` | fixRTMのキャッシュを引き、なければ解析して保存する | ◯ |
+| D1 | `ngtlib.renderer.model.MqoModel`・`ObjModel` | コンストラクタ | MQO・OBJのテキスト解析（キャッシュがないときだけ通る） | — |
+| A3 | `ngtlib.io.ScriptUtil` | `doScript(String, String)` | Nashornのエンジンを作ってスクリプトを評価する | ● |
+| A3 | `rtm.modelpack.ModelPackManager` | `getScript` | スクリプト本文の読み込み（`//include`の展開とキャッシュ） | ◯ |
+| A3 | `rtm.render.PartsRenderer` | `getRendererWithScript`（static） | スクリプトを評価し、`renderClass`のレンダラーを作る | — |
+| A8 | `rtm.render.ModelObject` | コンストラクタ | モデル・テクスチャ・レンダラーをまとめ、スクリプトの`init()`を呼ぶ | — |
+
+#### 描画（機能B・E・F）
+
+車両は「`RenderVehicleBase.renderVehicleMain` → `ModelObject.renderWithTexture` → 材質ごとに `PartsRenderer.render` → スクリプトの`render()` → 部品ごとに `Parts.render`（表示リストを呼ぶ）」の順に流れる。1両を1フレーム描くたびに、材質の数×描画の段（通常・半透明・発光）だけスクリプトが動く。
+
+| 機能 | クラス | メソッド | 中身 | CrossTie |
+| --- | --- | --- | --- | --- |
+| B・E2 | `rtm.entity.vehicle.RenderVehicleBase` | `renderVehicleBase`・`renderVehicleMain`（protected） | 車両の位置合わせ、通常・発光・半透明の描き分け、方向幕と光の効果 | ◯（`doRender`）・●（`renderRollsign`） |
+| B1・B3 | `rtm.render.ModelObject` | `renderWithTexture` | 材質ごとにテクスチャを結び、レンダラーを呼ぶ | ● |
+| B1 | `rtm.render.PartsRenderer` | `render` | スクリプトの`render()`を呼ぶ。マウスで触れる部品があれば、先に選択用の描画（GLのセレクトモード）を毎フレーム行う | ◯ |
+| B1・F1 | `rtm.render.Parts` | `render` | 部品を材質ごとの表示リストで描く（初回は表示リストを作る） | ◯ |
+| B1 | `rtm.render.BasicVehiclePartsRenderer` | `render`・`renderParts` | スクリプトがない車両の描画 | ● |
+| B3 | `rtm.render.PartsRenderer` | `renderLightEffectS`（static） | 光の効果の描画 | ● |
+| B1 | `ngtlib.io.ScriptUtil` | `doScriptFunction` | スクリプトの関数呼び出し（毎フレームの`render()`もここを通る） | ● |
+| E1 | `rtm.rail.RenderLargeRail` | `renderTileEntityAt` | レールの描画の入口 | ◯ |
+| E1・F3 | `rtm.render.RailPartsRenderer` | `renderRail`・`renderStaticParts` | 動かない部分は表示リストに1回だけまとめて描き、以降は呼ぶだけ | ●（`tessellateParts`・`createMatrix`など） |
+| E3 | `ngtlib.renderer.GLHelper` | 表示リストとセレクトモードの管理 | | ●（ほぼ全部） |
+
+#### 更新・通信（機能G・H）
+
+| 機能 | クラス | メソッド | 中身 | CrossTie |
+| --- | --- | --- | --- | --- |
+| G2・H2 | `rtm.entity.train.EntityTrainBase` | `onVehicleUpdate` | 速度の計算、台車の更新、チャンクの確保、ATS | ◯ |
+| G2 | `rtm.entity.train.EntityTrainBase` | `updateMovement`（protected） | 先頭車だけが編成全体を動かす | ◯ |
+| G1・H3 | `rtm.entity.train.EntityBogie` | `updateBogiePos`・`getRail`（private） | 次の位置のレールを探し、乗り移りを判定する | ◯（`playJointSound`など周辺） |
+| G3 | `rtm.entity.train.EntityBogie` | `updateCollision`（private） | 台車ごとに周囲のエンティティを探して連結・衝突を判定する | — |
+| H5 | `rtm.entity.train.EntityTrainBase` | `updateChunks`（private） | 編成ごとのチャンクの確保 | ◯（`TrainMinimalChunkLoaderMixin`） |
+| G4・H6 | `rtm.entity.vehicle.VehicleTrackerEntry` | `sendLocationToAllClients` | 車両の位置をクライアントへ送る | ◯（間引きあり） |
+| D4 | `rtm.rail.util.RailMapBasic`・`RailMapCustom`・`ngtlib.math.BezierCurve` | 位置・向きの計算 | レール上の位置から座標と向きを求める | ◯（`RailMapCustom`）・●（`BezierCurve.getNearlestPoint`） |
+| H4 | `rtm.electric.TileEntitySignal`・`TileEntityElectricalWiring`・`rtm.block.tileentity.TileEntityMachineBase` | `updateEntity` | 信号・架線・設置物の毎tickの処理 | ◯（どれも間引きあり） |
+
+### CrossTieと重なる範囲のまとめ
+
+- CrossTieはMixinのクラスが232個（RTM・NGTLib・MCTE・KaizPatchX向けだけで161個）と広く、`@Overwrite`を73か所で使っている。本MODの機能の多くは、CrossTieが入っている環境では止めることになる
+- 本番（hakata.nissy.work、WhyFi）はCrossTieを使っていない。本MODはまず「CrossTieなし」の環境での効果を優先し、CrossTieがあるときは重なる機能を止めて共存する
+- CrossTieを入れても重ならない見込みの機能：A6〜A8（焼き込みと裏での読み込み）、B2（まとめ描き）、D1〜D3（キャッシュ作成時の処理）、F1・F2（GPUスキニングと行列のまとめ処理。ただし`ModelObject.renderWithTexture`と`Parts.render`を避けて、`RenderVehicleBase`の側から入る必要がある）、G3（同じ編成どうしの当たり判定）、H1（計測）、H2（停車中の編成の休止）
+- CrossTieの検出は、Modの一覧（`Loader.isModLoaded("crosstie")`）ではなく、遅延Mixinの段階で読めるクラスの有無（`net.suzumiya.crosstie.CrossTie`など）で行う。Mixin設定を読み込むかどうかを決めるのがMod初期化より前のため
+
+### 段階2へ持ち越すこと
+
+- fixRTMのキャッシュの命中率と、キャッシュあり・なしの起動時間（本番のパック一式で）
+- 起動時間の内訳：JSONの登録、モデルの読み込み、スクリプトのコンパイル、スクリプトの`init()`、表示リストの初回作成
+- 描画の内訳：スクリプトの`render()`の時間、マウス選択用の描画（セレクトモード）の時間、表示リストの呼び出し回数
+- サーバーの内訳：台車の`updateCollision`と`loadChunk`、編成の`updateMovement`、信号・架線の`updateEntity`
