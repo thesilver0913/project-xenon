@@ -1,6 +1,7 @@
 package io.github.thesilver0913.xenon.translucent;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.texture.PngDecoder;
 import jp.ngt.ngtlib.renderer.model.Face;
 import jp.ngt.ngtlib.renderer.model.TextureCoordinate;
 
@@ -44,30 +46,42 @@ public final class TranslucentFaces {
         return m == NONE ? null : m;
     }
 
+    /** B5の裏の展開の結果から、まだない表を作っておく（裏のスレッドから呼ばれる） */
+    public static void offer(ResourceLocation texture, int w, int h, int[] argb) {
+        if (!MASKS.containsKey(texture)) MASKS.putIfAbsent(texture, build(w, h, argb));
+    }
+
     private static Mask load(ResourceLocation texture) {
         try (InputStream in = Minecraft.getMinecraft()
             .getResourceManager()
             .getResource(texture)
             .getInputStream()) {
-            BufferedImage image = ImageIO.read(in);
+            byte[] bytes = PngDecoder.readAll(in);
+            PngDecoder.Image fast = PngDecoder.decode(bytes);
+            if (fast != null) return build(fast.width, fast.height, fast.argb);
+            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
             if (image == null) return NONE;
             int w = image.getWidth(), h = image.getHeight();
-            // 透明度255未満の画素の数の累積（左上からの四角の合計を1回で求めるため）
-            int[] sum = new int[(w + 1) * (h + 1)];
-            int[] row = new int[w];
-            for (int y = 0; y < h; y++) {
-                image.getRGB(0, y, w, 1, row, 0, w);
-                int acc = 0;
-                for (int x = 0; x < w; x++) {
-                    if ((row[x] >>> 24) < 255) acc++;
-                    sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + acc;
-                }
-            }
-            return new Mask(w, h, sum);
+            int[] argb = new int[w * h];
+            image.getRGB(0, 0, w, h, argb, 0, w);
+            return build(w, h, argb);
         } catch (Exception e) {
             ProjectXenon.LOG.debug("[translucent_skip] Could not read texture {}: {}", texture, e.toString());
             return NONE;
         }
+    }
+
+    private static Mask build(int w, int h, int[] argb) {
+        // 透明度255未満の画素の数の累積（左上からの四角の合計を1回で求めるため）
+        int[] sum = new int[(w + 1) * (h + 1)];
+        for (int y = 0; y < h; y++) {
+            int acc = 0;
+            for (int x = 0; x < w; x++) {
+                if ((argb[y * w + x] >>> 24) < 255) acc++;
+                sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + acc;
+            }
+        }
+        return new Mask(w, h, sum);
     }
 
     /** 面を半透明の段用の表示リストに入れるか */

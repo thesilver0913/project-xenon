@@ -70,6 +70,15 @@ public enum Feature {
             + "The vehicle itself still moves smoothly; only animated parts (doors, pantographs, wheels) update less often.\n"
             + "Off while a shader pack is in use."),
 
+    FAST_TEXTURE("fast_texture", "mixins.projectxenon.texture.json", true,
+        "B5: load the textures of RTM models with a faster PNG decoder instead of ImageIO and BufferedImage.getRGB.\n"
+            + "The pixels are the same. PNG kinds it cannot read (grey, 16-bit, interlaced) use the normal loader.\n"
+            + "Off while a shader pack is in use."),
+
+    ASYNC_TEXTURE("async_texture", "mixins.projectxenon.asynctexture.json", true,
+        "B5: decode the textures of RTM vehicles and bogies on background threads. A vehicle seen for the first time\n"
+            + "appears a few frames later instead of freezing the game while its textures load. Off while a shader pack is in use."),
+
     VEHICLE_CULLING("vehicle_culling", "mixins.projectxenon.culling.json", true,
         "Skip drawing RTM vehicles and bogies that are completely outside the view (behind or beside the camera).\n"
             + "RTM draws them every frame because it turns off Minecraft's view check for them. The test uses a sphere\n"
