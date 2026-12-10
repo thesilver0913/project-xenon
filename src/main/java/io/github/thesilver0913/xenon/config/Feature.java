@@ -59,6 +59,11 @@ public enum Feature {
             + "RTM's own default uses cores / 3, which is a single thread on a 4-core CPU."),
 
     /** 計測用。パックの読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す。挙動は変えない。 */
+    TRANSLUCENT_SKIP("translucent_skip", "mixins.projectxenon.translucent.json", true,
+        "B4: in the translucent pass of RTM vehicles, draw only the faces that touch semi-transparent texels.\n"
+            + "Faces that touch only opaque texels draw nothing in that pass, so the picture is unchanged.\n"
+            + "Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
+
     LOAD_GUARD("load_guard", "mixins.projectxenon.loadguard.json", true,
         "C1: when one model of a pack fails to load (e.g. its script needs a missing mod), skip only that model\n"
             + "instead of stopping the game. Skipped models are listed in the log and once in chat."),
