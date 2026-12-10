@@ -64,6 +64,11 @@ public enum Feature {
             + "Faces that touch only opaque texels draw nothing in that pass, so the picture is unchanged.\n"
             + "Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
 
+    VEHICLE_CULLING("vehicle_culling", "mixins.projectxenon.culling.json", true,
+        "Skip drawing RTM vehicles and bogies that are completely outside the view (behind or beside the camera).\n"
+            + "RTM draws them every frame because it turns off Minecraft's view check for them. The test uses a sphere\n"
+            + "around the whole model plus the headlight cone, so nothing visible is skipped. Off while a shader pack is in use."),
+
     LOAD_GUARD("load_guard", "mixins.projectxenon.loadguard.json", true,
         "C1: when one model of a pack fails to load (e.g. its script needs a missing mod), skip only that model\n"
             + "instead of stopping the game. Skipped models are listed in the log and once in chat."),
