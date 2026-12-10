@@ -25,6 +25,12 @@ public class XenonLateMixins implements ILateMixinLoader {
 
     @Override
     public List<String> getMixinConfigs() {
+        if (isCrossTiePresent()) {
+            // CrossTieとは併用しない前提（docs/spec.md「基本方針」）。落ちないよう重なる機能は止めるが、動作は確かめていない
+            ProjectXenon.LOG.warn(
+                "CrossTie is installed. Project Xenon is not meant to be used together with CrossTie; "
+                    + "overlapping features are turned off, but this combination is not tested. Install only one of the two.");
+        }
         List<String> configs = new ArrayList<>();
         for (Feature feature : Feature.values()) {
             if (feature.mixinConfig != null) configs.add(feature.mixinConfig);

@@ -24,7 +24,8 @@ Minecraft 1.7.10のRTM（KaizPatchX）の不都合（起動の遅さ・描画の
 | 本体 | Minecraft 1.7.10、Forge 10.13.4.1614、Java 8 |
 | RTM | KaizPatchX 1.10.4（本番サーバー hakata.nissy.work と同じ版） |
 | Mixinローダー | UniMixins 0.3.1以降（CrossTieと同じ前提） |
-| 併用を確かめるMOD | Signal Controller、ATSAssist、WebCTC、IFTTT、CrossTie、OptiFine（本番で使用中） |
+| 併用を確かめるMOD | Signal Controller、ATSAssist、WebCTC、IFTTT、OptiFine（本番で使用中） |
+| 併用しないMOD | CrossTie（2026-12-10に決定。どちらか片方だけを入れる前提。共存のための作業はしない） |
 
 ## フォルダの扱い
 
