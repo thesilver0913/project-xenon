@@ -20,7 +20,8 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 - 本MODはRTMの車両・レール・信号機などの描画を軽くします。地形の描画は変更しません。地形も軽くしたい場合は、AngelicaやBeddiumとの併用をおすすめします
 - Minecraft本体の描画処理の一部（TileEntityとエンティティの描画）にも手を入れています。他の描画系MODとの組み合わせで表示が崩れたときは、設定で該当する機能を切ってください
 - CrossTieとの併用は想定していません。CrossTieとは片方だけを入れてください。両方が入っていると、本MODは重なる機能を止め、ログに警告を出します
-- Angelica・Beddium・OptiFine・FalseTweaksを検出した場合、重なる機能は自動で止まります（止まった機能はログで確認できます）
+- Angelica 2.2.52・Hodgepodge 2.8.23・ArchaicFix 0.8.2との併用を試験用の環境で確かめました（車両の見た目が変わらないこと、本MODの機能がすべて働くこと）。Angelicaを入れる場合は、UniMixins 0.1.23以上とGTNHLib 0.11.19以上が要ります。AngelicaとOptiFineは一緒に使えません
+- OptiFineやAngelicaのシェーダーパックを使っている間は、描画を変える機能は自動で止まります
 - 一部のパックでは、描画スクリプトの動きが変わることがあります。その場合は除外リストに追加してください
 - 独自の描画（GPUスキニングなど）は、シェーダーパックを使っているときやGPUが対応していないときは自動で従来の描き方に戻ります。そのため環境によって効果が変わります
 - ワールドのデータ形式は変えません。本MODを外しても同じワールドを開けます
@@ -98,7 +99,8 @@ Project Xenon is an unofficial add-on patch mod for [KaizPatchX](https://github.
 - It makes rendering of RTM trains, rails, signals and similar objects lighter. Terrain rendering is not changed; for that, Angelica or Beddium are recommended.
 - It also touches part of Minecraft's own rendering (TileEntity and entity rendering). If anything looks broken together with another rendering mod, turn off the related feature in the config.
 - It is not meant to be used together with CrossTie; install only one of the two. If both are installed, Project Xenon turns off the overlapping features and logs a warning.
-- If Angelica, Beddium, OptiFine or FalseTweaks is detected, overlapping features are turned off automatically (see the log for which ones).
+- Tested together with Angelica 2.2.52, Hodgepodge 2.8.23 and ArchaicFix 0.8.2 (vehicles look the same and every feature works). Angelica needs UniMixins 0.1.23+ and GTNHLib 0.11.19+, and cannot be used with OptiFine.
+- While an OptiFine or Angelica shader pack is in use, the rendering features turn themselves off.
 - With some packs, render scripts may behave differently. In that case, add the pack to the exclusion list.
 - Custom rendering (such as GPU skinning) falls back to the original rendering when a shader pack is in use or the GPU lacks support, so results vary by environment.
 - The world data format is not changed. You can remove this mod and still open the same world.
