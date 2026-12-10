@@ -1130,3 +1130,35 @@ CrossTieとは併用しないと決めたので、これまでCrossTieに任せ�
 
 - 本物のレールの上を走る列車（台車を含む）での確認と、Angelicaのシェーダーパックを使ったときの確認
 - 本番のPCで、OptiFineありとAngelicaありでFPSを比べること（`docs/measure-fps.md`）
+
+## 本番と同じMODの組み合わせでの確認（2026-12-10）
+
+本番のクライアントのフォルダを本体のディスクにコピーし（読むだけ。元は書き換えない）、そこから試験用のフォルダ`run/prod`（gitの対象外）を組み立てた。
+
+### 組み立て方
+
+- 本番の`mods`・`config`・`resourcepacks`・`options.txt`をそのまま写した（MOD 59個、RTMのパック55本）
+- 変えたもの
+  - KaizPatchX：本番のクライアントは1.9.6（src1.7.10_20200822一体版）なので、決めてあるとおり1.10.4に替えた
+  - UniMixins：0.1.17を、本MODの前提の0.3.1に替えた
+  - IntelliInput（日本語入力）：Windowsの部品を読み込むので、Linuxの開発機では起動できない。試験用のフォルダでだけ外した
+  - fixRTMのキャッシュは、試験用クライアント（KaizPatchX 1.10.4）で作ったものを写した
+- 本番のクライアントにはWebCTCとIFTTTがない（サーバー側のMOD）。クライアントでの併用は、ATSAssist・Signal Controller・MinFoと、ProjectRed・IC2・WR-CBE・JourneyMap・Waila・SecurityCraftなど本番のMODすべてで確かめた
+
+### 結果
+
+| | 本MODなし | 本MODあり |
+| --- | --- | --- |
+| 起動 | できた（MOD 59個） | できた（60個） |
+| 本MODのMixin | － | 130個すべて当たる |
+| パック読み込み | （計測なし） | 19.9秒 |
+| 本MODの警告・エラー | － | なし |
+
+- 本MODありのときだけ出た警告は、JourneyMapの「MODの一覧が変わった」と、ボイスチャットのMODの通信の案内（ワールドを開いたため）の2つだけだった
+- 平らなワールドに車両27両を置く試験（「Angelica・Hodgepodge・ArchaicFixとの相性」と同じもの）で、視界判定ありとなしの画面は1画素も違わず、車両は崩れずに描かれた。判定に来た物と省いた数は、本番の視野の設定（`options.txt`）に合わせて変わった（正面で49のうち19を省く）
+
+### 残ること
+
+- レールの上の列車、信号機や信号の制御（Signal Controller・ATSAssist）を実際に動かしたときの確認。ワールドに設置物を置いていないので、TileEntityの描画とtickは今回は通っていない
+- サーバー側（WebCTC・IFTTTを含む）での確認
+
