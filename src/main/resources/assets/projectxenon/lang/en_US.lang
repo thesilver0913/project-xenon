@@ -1,0 +1,3 @@
+projectxenon.load_guard.skipped=[Project Xenon] %s model(s) could not be loaded and were skipped. See the log for details.
+projectxenon.load_guard.more= ...and %s more
+projectxenon.memory.low=[Project Xenon] Memory is almost full (%s after cleanup). Save your work and restart the game soon.

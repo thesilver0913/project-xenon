@@ -27,6 +27,8 @@ public final class XenonConfig {
     private final int loadThreads;
     /** A9b の確認モード */
     private final boolean verifySkipInitCopy;
+    /** memory_guard が知らせるヒープの使用率（GCのあと） */
+    private final int memoryWarnPercent;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -54,6 +56,13 @@ public final class XenonConfig {
             false,
             "skip_init_copy: do not skip anything, but log a warning for each script that was judged 'untouched'\n"
                 + "and still changed its model. Use once after adding packs, then set back to false.");
+        this.memoryWarnPercent = cfg.getInt(
+            "memory_warn_percent",
+            CATEGORY_SETTINGS,
+            90,
+            50,
+            99,
+            "memory_guard: warn when the heap is still this full (percent of -Xmx) right after garbage collection.");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -77,6 +86,10 @@ public final class XenonConfig {
             Runtime.getRuntime()
                 .availableProcessors() - 1,
             1);
+    }
+
+    public int memoryWarnPercent() {
+        return memoryWarnPercent;
     }
 
     public boolean verifySkipInitCopy() {

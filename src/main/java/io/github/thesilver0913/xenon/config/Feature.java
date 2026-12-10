@@ -27,6 +27,14 @@ public enum Feature {
             + "and when parsing a model without cache). The result is the same."),
 
     /**
+     * D1 モデルファイル（MQO・OBJ）の解析で、正規表現と数値の読み取りを速い同じ処理にする。
+     * fixRTMのキャッシュがないとき（初回やパックの更新後）だけ通る。
+     */
+    FAST_PARSE("fast_parse", "mixins.projectxenon.fastparse.json", true,
+        "D1: parse MQO/OBJ model files faster (whitespace, V()/UV()/M() fields and numbers) with identical results.\n"
+            + "Only used when fixRTM's model cache has no entry (first launch or after a pack update)."),
+
+    /**
      * A9b 描画スクリプトがモデルに触れないとき、init() の前のモデルの複製を省く。
      * settings.verify_skip_init_copy で、省かずに判断が正しいかだけを確かめられる。
      */
@@ -51,12 +59,21 @@ public enum Feature {
             + "RTM's own default uses cores / 3, which is a single thread on a 4-core CPU."),
 
     /** 計測用。パックの読み込みの内訳と、ゲーム中のフレーム時間・RTMの描画時間をログに出す。挙動は変えない。 */
+    LOAD_GUARD("load_guard", "mixins.projectxenon.loadguard.json", true,
+        "C1: when one model of a pack fails to load (e.g. its script needs a missing mod), skip only that model\n"
+            + "instead of stopping the game. Skipped models are listed in the log and once in chat."),
+
+    MEMORY_GUARD("memory_guard", null, true,
+        "Watch the Java heap. When it stays above settings.memory_warn_percent after garbage collection,\n"
+            + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),
+
     PROFILE("profile", "mixins.projectxenon.profile.json", false,
         "Measurement: logs RTM model pack loading time and, in game, frame time and RTM render time every 10 s (prefix [profile]). No gameplay effect.");
 
     /** cfgファイルでの項目名 */
     public final String key;
     /** この機能のMixin設定ファイル（src/main/resources直下） */
+    /** Mixinを使わない機能は null */
     public final String mixinConfig;
     public final boolean defaultEnabled;
     /** cfgファイルに書く説明。cfgは利用者が開くので英語にする */
@@ -72,7 +89,7 @@ public enum Feature {
     /** Mixin設定ファイル名から機能を引く。見つからなければnull。 */
     public static Feature byMixinConfig(String mixinConfig) {
         for (Feature feature : values()) {
-            if (feature.mixinConfig.equals(mixinConfig)) return feature;
+            if (feature.mixinConfig != null && feature.mixinConfig.equals(mixinConfig)) return feature;
         }
         return null;
     }

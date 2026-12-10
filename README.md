@@ -26,6 +26,12 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 - 不具合を報告するときは、まず本MODを外して再現するか確かめてください。本MOD由来の不具合をKaizPatchXや他のMODの作者に報告しないようお願いします
 - 本MODは非公式です。KaizPatchXやRTMの作者とは関係ありません
 
+### メモリの割り当て（-Xmx）について
+
+- `-Xmx` は、PCのメモリ（物理メモリ）から最低4GBほど残る値にしてください。Javaのヒープの外でも、グラフィックドライバーやテクスチャ、OpenGLの描画リストがメモリを使います。ヒープを大きくしすぎると、ヒープは空いているのにPC側のメモリが足りなくなり、ドライバーの中で落ちることがあります（ログにJavaの例外が出ず、`hs_err_pid*.log` だけが残る落ち方です）
+- 目安：メモリ16GBのPCなら `-Xmx6G`〜`-Xmx8G`。パック60本ほどの環境では、読み込み直後に使うヒープは0.5GBほどです
+- `memory_guard` の警告が何度も出るときは、`-Xmx` を少し増やすか、使わないパックを外してください
+
 ## 設定
 
 `config/projectxenon.cfg` で機能ごとにオンオフできます。切った機能は読み込まれず、元のRTMの挙動に戻ります。変更後はゲームを再起動してください。
@@ -34,6 +40,9 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 | --- | --- | --- |
 | `script_cache` | オン | 描画・音声スクリプトを1回だけコンパイルして使い回す（A3）。CrossTieが入っているときは自動で止まる |
 | `fast_normals` | オン | モデルの頂点法線の計算を速くする（A9）。計算の結果は変わらない |
+| `fast_parse` | オン | モデルファイル（MQO・OBJ）の解析を速くする（D1）。fixRTMのキャッシュがないとき（初回やパックの更新後）だけ効く。結果は変わらない |
+| `load_guard` | オン | パックのモデルが1つ読み込めないとき（スクリプトが入っていないMODを参照しているなど）、ゲームを止めずにそのモデルだけ飛ばす（C1）。飛ばしたモデルはログと、ワールドに入ったときのチャットで知らせる |
+| `memory_guard` | オン | ガベージコレクションのあとでもヒープが `settings` の `memory_warn_percent`（既定90%）以上埋まっていたら、ログとチャットで知らせる（10分に1回まで）。挙動は変えない |
 | `skip_init_copy` | オン | 描画スクリプトがモデルに触れないとき、スクリプトの準備の前のモデルの複製を省く（A9b）。`settings` の `verify_skip_init_copy` を `true` にすると、省かずに判断が正しいかだけを確かめてログに出す |
 | `parallel_load` | オン | パックを複数のスレッドで読み込む（A2）。スレッド数は `settings` の `load_threads`（0なら「コア数−1」）。RTMの「ModelPack load speed」が2（既定）のときだけ効く |
 | `fix_model_init_race` | オン | 複数スレッドで読み込むと、台車など共有のモデルが表示されなくなることがある不具合を直す（C2）。`parallel_load` に必要 |
@@ -85,6 +94,7 @@ Project Xenon is an unofficial add-on patch mod for [KaizPatchX](https://github.
 - The world data format is not changed. You can remove this mod and still open the same world.
 - Before reporting a bug, check whether it still happens without this mod. Please do not report issues caused by this mod to the authors of KaizPatchX or other mods.
 - This mod is unofficial and not affiliated with the authors of KaizPatchX or RTM.
+- Keep `-Xmx` at least about 4 GB below your PC's physical memory. Graphics drivers, textures and OpenGL display lists use memory outside the Java heap; a too large heap can starve them and crash inside the driver (only an `hs_err_pid*.log` is left).
 
 ### License
 

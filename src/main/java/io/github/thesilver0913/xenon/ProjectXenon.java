@@ -40,6 +40,17 @@ public class ProjectXenon {
         }
         LOG.info("{} {} loaded. Features: {}", NAME, Tags.VERSION, sb);
 
+        if (config.isEnabled(Feature.MEMORY_GUARD)) {
+            io.github.thesilver0913.xenon.guard.MemoryWatch.start(config.memoryWarnPercent());
+        }
+        if ((config.isEnabled(Feature.LOAD_GUARD) || config.isEnabled(Feature.MEMORY_GUARD)) && event.getSide()
+            .isClient()) {
+            // チャットに出すのはクライアントだけ（サーバーではログだけ）
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new io.github.thesilver0913.xenon.guard.LoadGuardNotifier());
+        }
+
         if (config.isEnabled(Feature.PROFILE) && event.getSide()
             .isClient()) {
             // RenderProfilerはクライアントのクラスを使うので、クライアントのときだけ読み込む

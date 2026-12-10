@@ -27,7 +27,7 @@ public class XenonLateMixins implements ILateMixinLoader {
     public List<String> getMixinConfigs() {
         List<String> configs = new ArrayList<>();
         for (Feature feature : Feature.values()) {
-            configs.add(feature.mixinConfig);
+            if (feature.mixinConfig != null) configs.add(feature.mixinConfig);
         }
         return configs;
     }
@@ -69,6 +69,8 @@ public class XenonLateMixins implements ILateMixinLoader {
 
     /** 実際に読み込まれた機能か（設定でオンでも、CrossTieなどで止めたものはfalse） */
     public static boolean isQueued(Feature feature) {
+        if (feature.mixinConfig == null) return XenonConfig.get()
+            .isEnabled(feature);
         return QUEUED.contains(feature.mixinConfig);
     }
 }
