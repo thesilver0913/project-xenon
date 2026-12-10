@@ -17,7 +17,9 @@ public abstract class MixinPartsRenderer_RenderGuard {
 
     @WrapMethod(method = "execScriptFunc")
     private void xenon$guardScript(String func, Object[] args, Operation<Void> original) {
-        if (RenderGuard.isSuspended(this)) return;
+        // 止める単位は描画する物（render(t, …)・onRightClick(t, …) の最初の引数）。GUIの描画のように物がなければレンダラー
+        Object key = args != null && args.length > 0 && args[0] != null ? args[0] : this;
+        if (RenderGuard.isSuspended(key)) return;
         try {
             original.call(func, args);
         } catch (RuntimeException e) {
@@ -27,7 +29,7 @@ public abstract class MixinPartsRenderer_RenderGuard {
             } catch (RuntimeException e2) {
                 name = "(unknown)";
             }
-            RenderGuard.onError(this, name, func, e);
+            RenderGuard.onError(key, name, func, "render".equals(func), e);
         }
     }
 }

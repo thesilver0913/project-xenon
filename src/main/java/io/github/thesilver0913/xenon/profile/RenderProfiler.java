@@ -22,6 +22,8 @@ public final class RenderProfiler {
     private static long vehicleNanos;
     private static int vehicleCount;
     private static long vehicleStart;
+    /** 車両の描画時間を段ごとに：0は通常の段、1は半透明の段（MinecraftForgeClient.getRenderPass()） */
+    private static final long[] vehiclePassNanos = new long[2];
     private static int scriptRenderCalls;
     private static int pickPasses;
     private static long railNanos;
@@ -38,8 +40,10 @@ public final class RenderProfiler {
     }
 
     public static void vehicleEnd() {
-        vehicleNanos += System.nanoTime() - vehicleStart;
+        long t = System.nanoTime() - vehicleStart;
+        vehicleNanos += t;
         vehicleCount++;
+        vehiclePassNanos[net.minecraftforge.client.MinecraftForgeClient.getRenderPass() == 1 ? 1 : 0] += t;
     }
 
     public static void scriptRender(boolean pick) {
@@ -98,9 +102,12 @@ public final class RenderProfiler {
                 seconds));
         ProjectXenon.LOG.info(
             String.format(
-                "[profile] rtm per frame: vehicles=%.1f (%.2f ms), script render calls=%.1f (pick passes %.1f), rails=%.1f (%.2f ms)",
+                "[profile] rtm per frame: vehicles=%.1f (%.2f ms: normal pass %.2f ms, translucent pass %.2f ms), "
+                    + "script render calls=%.1f (pick passes %.1f), rails=%.1f (%.2f ms)",
                 vehicleCount / (double) frames,
                 vehicleNanos / 1e6 / frames,
+                vehiclePassNanos[0] / 1e6 / frames,
+                vehiclePassNanos[1] / 1e6 / frames,
                 scriptRenderCalls / (double) frames,
                 pickPasses / (double) frames,
                 railCount / (double) frames,
@@ -112,6 +119,8 @@ public final class RenderProfiler {
         intervalStart = now;
         vehicleNanos = 0;
         vehicleCount = 0;
+        vehiclePassNanos[0] = 0;
+        vehiclePassNanos[1] = 0;
         scriptRenderCalls = 0;
         pickPasses = 0;
         railNanos = 0;

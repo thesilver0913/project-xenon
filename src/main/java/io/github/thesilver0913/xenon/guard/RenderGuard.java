@@ -18,9 +18,12 @@ import jp.ngt.ngtlib.renderer.NGTTessellator;
 /**
  * C1：描画スクリプト（render・onRightClickなど）で例外が出ても、ゲームを落とさない。
  * <p>
- * 元のRTMは、描画スクリプトの例外をRuntimeExceptionにしてそのまま投げるので、クラッシュレポート
- * 「Rendering entity」などでゲームが落ちる。ここでは例外を受け止めてそのモデルの描画をしばらく止め、
- * 3回続けて失敗したら止めたままにする。ログにはモデルごとに最初の1回だけ詳しく出し、チャットでも1回知らせる。
+ * 元のRTMは、描画スクリプトやレールの描画の例外をRuntimeExceptionにしてそのまま投げるので、クラッシュレポート
+ * 「Rendering entity」などでゲームが落ちる。ここでは例外を受け止めて、失敗した物（車両1両やレール1本。
+ * 物がないGUIの描画ではレンダラー）の描画をしばらく止め、3回失敗したら止めたままにする。
+ * レンダラーはモデルごとに1つで、同じモデルの物すべてで共有されるので、物ごとに止めないと、
+ * 壊れたレール1本のために同じ種類のレールがすべて消えてしまう。
+ * ログはモデルごとに最初の1回だけ詳しく出し、そのあとは1行ずつ、モデルごとに最大10行まで。チャットはモデルごとに1回。
  * <p>
  * スクリプトが途中で止まると、OpenGLの行列や属性のスタック、描きかけのTessellatorが残ることがある。
  * Tessellatorはその場で閉じ、スタックはそのフレームの終わりに、エラーのないフレームで測った深さまで戻す
@@ -42,6 +45,9 @@ public final class RenderGuard {
 
     /** 描画は描画スレッドだけで行われるが、念のため同期する */
     private static final Map<Object, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
+    /** モデルごとの1行のログの上限 */
+    private static final int MAX_LOG_LINES = 10;
+    private static final Map<String, Integer> LOG_LINES = Collections.synchronizedMap(new java.util.HashMap<>());
     private static final Set<String> CHAT_SENT = Collections.synchronizedSet(new HashSet<>());
     static final ConcurrentLinkedQueue<String> CHAT_QUEUE = new ConcurrentLinkedQueue<>();
 
@@ -52,23 +58,31 @@ public final class RenderGuard {
 
     private RenderGuard() {}
 
-    /** このレンダラーのスクリプトを今は呼ばないほうがよいか */
-    public static boolean isSuspended(Object renderer) {
-        if (STATES.isEmpty()) return false;
-        State s = STATES.get(renderer);
+    /** この物（またはレンダラー）の描画を今は止めておくか */
+    public static boolean isSuspended(Object key) {
+        if (key == null || STATES.isEmpty()) return false;
+        State s = STATES.get(key);
         if (s == null) return false;
         return s.disabled || System.nanoTime() < s.suspendedUntil;
     }
 
-    /** スクリプトの例外を受け止めたときに呼ぶ */
-    public static void onError(Object renderer, String modelName, String func, RuntimeException e) {
-        // 描きかけのTessellatorを閉じる（そのままだと次の描画で「Already tesselating!」になって落ちる）
-        closeTessellators();
-        if ("render".equals(func)) glFixPending = true;
+    /**
+     * 描画の例外を受け止めたときに呼ぶ。
+     *
+     * @param key     止める単位（車両・レールなどの物。なければレンダラー）
+     * @param what    失敗した処理の名前（ログ用）
+     * @param drawing 描画の途中だったか（OpenGLの後始末が要るか）
+     */
+    public static void onError(Object key, String modelName, String what, boolean drawing, RuntimeException e) {
+        if (drawing) {
+            // 描きかけのTessellatorを閉じる（そのままだと次の描画で「Already tesselating!」になって落ちる）
+            closeTessellators();
+            glFixPending = true;
+        }
 
         State s;
         synchronized (STATES) {
-            s = STATES.computeIfAbsent(renderer, k -> new State());
+            s = STATES.computeIfAbsent(key, k -> new State());
         }
         s.failures++;
         if (s.failures >= MAX_FAILURES) {
@@ -77,29 +91,58 @@ public final class RenderGuard {
             s.suspendedUntil = System.nanoTime() + SUSPEND_NANOS;
         }
 
-        if (s.failures == 1) {
+        String target = describe(key);
+        boolean firstForModel = CHAT_SENT.add(modelName);
+        if (firstForModel) {
+            CHAT_QUEUE.add(modelName);
             ProjectXenon.LOG.error(
-                "[render_guard] Script function '{}' of model {} failed; its rendering is paused for 10 s. Cause: {}",
-                func,
+                "[render_guard] '{}' of model {} failed for {}; its rendering is paused for 10 s "
+                    + "and stopped after {} failures. Cause: {}",
+                what,
                 modelName,
+                target,
+                MAX_FAILURES,
                 LoadGuard.rootMessage(e),
                 e);
-        } else if (s.disabled) {
-            ProjectXenon.LOG.error(
-                "[render_guard] Script function '{}' of model {} failed {} times; it stays stopped until restart. Cause: {}",
-                func,
-                modelName,
-                s.failures,
-                LoadGuard.rootMessage(e));
-        } else {
-            ProjectXenon.LOG.warn(
-                "[render_guard] Script function '{}' of model {} failed again ({}). Cause: {}",
-                func,
-                modelName,
-                s.failures,
-                LoadGuard.rootMessage(e));
+            return;
         }
-        if (CHAT_SENT.add(modelName)) CHAT_QUEUE.add(modelName);
+        int lines = LOG_LINES.merge(modelName, 1, Integer::sum);
+        if (lines <= MAX_LOG_LINES) {
+            ProjectXenon.LOG.warn(
+                "[render_guard] '{}' of model {} failed for {} ({}{}). Cause: {}{}",
+                what,
+                modelName,
+                target,
+                s.failures,
+                s.disabled ? ", stopped until restart" : "",
+                LoadGuard.rootMessage(e),
+                lines == MAX_LOG_LINES ? " (further failures of this model are not logged)" : "");
+        }
+    }
+
+    /** ログ用の物の説明（種類と座標） */
+    private static String describe(Object key) {
+        if (key instanceof net.minecraft.tileentity.TileEntity) {
+            net.minecraft.tileentity.TileEntity te = (net.minecraft.tileentity.TileEntity) key;
+            return te.getClass()
+                .getSimpleName() + " at "
+                + te.xCoord
+                + ","
+                + te.yCoord
+                + ","
+                + te.zCoord;
+        }
+        if (key instanceof net.minecraft.entity.Entity) {
+            net.minecraft.entity.Entity en = (net.minecraft.entity.Entity) key;
+            return en.getClass()
+                .getSimpleName() + " at "
+                + (int) Math.floor(en.posX)
+                + ","
+                + (int) Math.floor(en.posY)
+                + ","
+                + (int) Math.floor(en.posZ);
+        }
+        return "GUI";
     }
 
     private static void closeTessellators() {
@@ -138,7 +181,7 @@ public final class RenderGuard {
         for (int d = GL11.glGetInteger(GL11.GL_ATTRIB_STACK_DEPTH); d > baseAttribDepth; d--, popped++)
             GL11.glPopAttrib();
         if (popped > 0) {
-            ProjectXenon.LOG.info("[render_guard] Restored {} OpenGL stack level(s) left by a failed script", popped);
+            ProjectXenon.LOG.info("[render_guard] Restored {} OpenGL stack level(s) left by a failed render", popped);
         }
     }
 }

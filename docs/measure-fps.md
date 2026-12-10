@@ -55,7 +55,7 @@
 
    ```
    [profile] frames: fps=…, avg=… ms, p99=… ms, max=… ms (… frames / 10.0 s)
-   [profile] rtm per frame: vehicles=…, script render calls=… (pick passes …), rails=… (… ms)
+   [profile] rtm per frame: vehicles=… (… ms: normal pass … ms, translucent pass … ms), script render calls=… (pick passes …), rails=… (… ms)
    ```
 
 6. これを3回くり返し、2回目以降の `fps` と `avg`、`vehicles` の時間の中央値を使う
@@ -78,3 +78,7 @@
 - 同じ位置のスクリーンショット（F2）。導入後と見た目を比べるために使う
 
 ログには利用者名などが含まれるので、仕様書に貼るときは `[profile]` の行だけにする。
+
+## 半透明の段の時間（2026-12-10に追加）
+
+`vehicles=` の行に、車両の描画時間を通常の段（`normal pass`）と半透明の段（`translucent pass`）に分けて出すようにした。B4（半透明の段で不透明な面を省く）を入れる前と後で、この2つを比べる。ここに出るのはCPUの時間で、GPUの時間（画素を塗る時間）は入らない。GPUのほうが重いときは、`fps`の変化で見る。
