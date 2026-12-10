@@ -39,11 +39,14 @@ public final class TickGuard {
     private static final class State {
 
         int failures;
-        long suspendedUntil;
-        boolean disabled;
+        /** 更新する側と別のスレッド（シングルプレイのサーバーとクライアント）から読まれるので volatile */
+        volatile long suspendedUntil;
+        volatile boolean disabled;
     }
 
     /** サーバーのスレッドとクライアントのスレッドの両方から使うので同期する */
+    /** 一度でも失敗が記録されたか（表に入れたあとで立てるので、これが立っていれば表を引くと必ず見つかる） */
+    private static volatile boolean anyFailure;
     private static final Map<Object, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<String, Integer> LOG_LINES = Collections.synchronizedMap(new HashMap<>());
     private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<>());
@@ -51,7 +54,8 @@ public final class TickGuard {
     private TickGuard() {}
 
     public static boolean isSuspended(Object key) {
-        if (STATES.isEmpty()) return false;
+        // 止めた物が1つもない間（ほとんどの時間）は、ロックのある表を引かずに済ませる（物の数だけ毎回呼ばれる）
+        if (!anyFailure) return false;
         State s = STATES.get(key);
         if (s == null) return false;
         return s.disabled || System.nanoTime() < s.suspendedUntil;
@@ -62,6 +66,7 @@ public final class TickGuard {
         synchronized (STATES) {
             s = STATES.computeIfAbsent(key, k -> new State());
         }
+        anyFailure = true;
         s.failures++;
         if (s.failures >= MAX_FAILURES) {
             s.disabled = true;

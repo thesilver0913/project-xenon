@@ -70,9 +70,11 @@ public class ProjectXenon {
         if (XenonLateMixins.isQueued(Feature.SCRIPT_REPLAY) && event.getSide()
             .isClient()) {
             io.github.thesilver0913.xenon.replay.ScriptReplay.configure(config.scriptReplayDistance());
+            io.github.thesilver0913.xenon.replay.ScriptReplay replay = new io.github.thesilver0913.xenon.replay.ScriptReplay();
             FMLCommonHandler.instance()
                 .bus()
-                .register(new io.github.thesilver0913.xenon.replay.ScriptReplay());
+                .register(replay);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(replay);
         }
 
         if (XenonLateMixins.isQueued(Feature.TICK_PROFILE)) {

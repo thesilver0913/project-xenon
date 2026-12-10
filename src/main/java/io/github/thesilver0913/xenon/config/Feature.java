@@ -65,8 +65,8 @@ public enum Feature {
             + "Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
 
     SCRIPT_REPLAY("script_replay", "mixins.projectxenon.replay.json", true,
-        "B1: for RTM vehicles farther than settings.script_replay_distance, run the render script only every 2nd\n"
-            + "(farther than twice the distance: every 4th) frame and replay the recorded drawing in between.\n"
+        "B1: for RTM vehicles farther than settings.script_replay_distance, run the render script only every 40 ms\n"
+            + "(farther than twice the distance: every 66 ms) and replay the recorded drawing in between.\n"
             + "The vehicle itself still moves smoothly; only animated parts (doors, pantographs, wheels) update less often.\n"
             + "Off while a shader pack is in use."),
 

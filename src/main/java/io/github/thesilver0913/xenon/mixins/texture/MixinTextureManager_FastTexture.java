@@ -8,10 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import io.github.thesilver0913.xenon.compat.XenonShaders;
 import io.github.thesilver0913.xenon.replay.ScriptReplay;
 import io.github.thesilver0913.xenon.texture.FastTexture;
 import io.github.thesilver0913.xenon.texture.RtmTextures;
-import jp.ngt.ngtlib.util.NGTUtilClient;
 
 /**
  * B5の1：RTMのテクスチャを初めて結び付けるとき、元の SimpleTexture の代わりに {@link FastTexture} で読み込む。
@@ -26,7 +26,7 @@ public abstract class MixinTextureManager_FastTexture {
         TextureManager self = (TextureManager) (Object) this;
         if (ScriptReplay.recording || !RtmTextures.contains(texture)
             || self.getTexture(texture) != null
-            || NGTUtilClient.usingShader()) return;
+            || XenonShaders.active()) return;
         self.loadTexture(texture, new FastTexture(texture, null));
     }
 }

@@ -36,7 +36,7 @@ public final class TranslucentFaces {
     public static Mask compileFilter;
 
     private static final Map<ResourceLocation, Mask> MASKS = new ConcurrentHashMap<>();
-    private static final Mask NONE = new Mask(0, 0, null);
+    private static final Mask NONE = new Mask(0, 0, 0, null, 1, 0, 0, null);
 
     private TranslucentFaces() {}
 
@@ -71,17 +71,45 @@ public final class TranslucentFaces {
         }
     }
 
+    /** 粗い表のマスの数の上限（粗い表は64KBまで） */
+    private static final int MAX_CELLS = 1 << 14;
+
+    /** 粗い表の1マスにまとめる画素の幅（2の累乗）。マスの数が {@link #MAX_CELLS} 以下になる最小の幅 */
+    static int cellSize(int w, int h) {
+        int c = 1;
+        while ((long) ((w + c - 1) / c) * ((h + c - 1) / c) > MAX_CELLS) c <<= 1;
+        return c;
+    }
+
+    /**
+     * 表を作る。画素ごとの「透明度255未満か」を1ビットで持つ表（正確な判定用）と、
+     * それをマスにまとめた粗い表の累積（半透明の画素がない広い範囲をすぐに見分ける用）の2段にする。
+     * 画素ごとに数を持つ表（4バイト）と比べて、大きさは約32分の1。
+     */
     private static Mask build(int w, int h, int[] argb) {
-        // 透明度255未満の画素の数の累積（左上からの四角の合計を1回で求めるため）
-        int[] sum = new int[(w + 1) * (h + 1)];
+        int words = (w + 63) >>> 6;
+        long[] bits = new long[words * h];
+        int c = cellSize(w, h);
+        int cw = (w + c - 1) / c, ch = (h + c - 1) / c;
+        boolean[] cell = new boolean[cw * ch];
         for (int y = 0; y < h; y++) {
-            int acc = 0;
+            int row = y * words, crow = (y / c) * cw;
             for (int x = 0; x < w; x++) {
-                if ((argb[y * w + x] >>> 24) < 255) acc++;
-                sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + acc;
+                if ((argb[y * w + x] >>> 24) < 255) {
+                    bits[row + (x >>> 6)] |= 1L << (x & 63);
+                    cell[crow + x / c] = true;
+                }
             }
         }
-        return new Mask(w, h, sum);
+        int[] sum = new int[(cw + 1) * (ch + 1)];
+        for (int y = 0; y < ch; y++) {
+            int acc = 0;
+            for (int x = 0; x < cw; x++) {
+                if (cell[y * cw + x]) acc++;
+                sum[(y + 1) * (cw + 1) + x + 1] = sum[y * (cw + 1) + x + 1] + acc;
+            }
+        }
+        return new Mask(w, h, words, bits, c, cw, ch, sum);
     }
 
     /** 面を半透明の段用の表示リストに入れるか */
@@ -108,39 +136,70 @@ public final class TranslucentFaces {
         long x0 = (long) Math.floor(minU * mask.w) - 1, x1 = (long) Math.floor(maxU * mask.w) + 1;
         long y0 = (long) Math.floor(minV * mask.h) - 1, y1 = (long) Math.floor(maxV * mask.h) + 1;
         if (x1 - x0 + 1 >= mask.w || y1 - y0 + 1 >= mask.h) return true; // テクスチャ全体を覆う
-        return mask.countWrapped(x0, y0, x1, y1) > 0;
+        return mask.anyWrapped(x0, y0, x1, y1);
     }
 
     public static final class Mask {
 
+        /** テクスチャの画素の幅と高さ */
         final int w, h;
+        /** 画素ごとのビット（1行に words 個の long） */
+        private final int words;
+        private final long[] bits;
+        /** 粗い表：1マスの画素の幅、マスの数（横・縦）、半透明ありのマスの数の累積 */
+        private final int cell, cw, ch;
         private final int[] sum;
 
-        Mask(int w, int h, int[] sum) {
+        Mask(int w, int h, int words, long[] bits, int cell, int cw, int ch, int[] sum) {
             this.w = w;
             this.h = h;
+            this.words = words;
+            this.bits = bits;
+            this.cell = cell;
+            this.cw = cw;
+            this.ch = ch;
             this.sum = sum;
         }
 
         int total() {
-            return sum[h * (w + 1) + w];
+            return sum[ch * (cw + 1) + cw];
         }
 
-        /** 0 ≤ x0 ≤ x1 < w、0 ≤ y0 ≤ y1 < h の四角の中の数 */
-        private int count(int x0, int y0, int x1, int y1) {
-            int W = w + 1;
-            return sum[(y1 + 1) * W + x1 + 1] - sum[y0 * W + x1 + 1] - sum[(y1 + 1) * W + x0] + sum[y0 * W + x0];
+        /** 画素の四角（0 ≤ x0 ≤ x1 < w、0 ≤ y0 ≤ y1 < h）の中に、透明度255未満の画素があるか */
+        private boolean any(int x0, int y0, int x1, int y1) {
+            // まず粗い表で、四角に重なるマスに半透明の画素が1つもなければ「ない」
+            int a = x0 / cell, b = x1 / cell, c = y0 / cell, d = y1 / cell;
+            int W = cw + 1;
+            if (sum[(d + 1) * W + b + 1] - sum[c * W + b + 1] - sum[(d + 1) * W + a] + sum[c * W + a] == 0)
+                return false;
+            // 次に画素ごとのビットを、行ごとに64画素ずつ調べる（見つかったらそこで終わる）
+            int w0 = x0 >>> 6, w1 = x1 >>> 6;
+            long first = -1L << (x0 & 63), last = -1L >>> (63 - (x1 & 63));
+            for (int y = y0; y <= y1; y++) {
+                int row = y * words;
+                if (w0 == w1) {
+                    if ((bits[row + w0] & first & last) != 0) return true;
+                    continue;
+                }
+                if ((bits[row + w0] & first) != 0 || (bits[row + w1] & last) != 0) return true;
+                for (int i = w0 + 1; i < w1; i++) if (bits[row + i] != 0) return true;
+            }
+            return false;
         }
 
-        /** テクスチャの端で折り返す四角の中の数（幅と高さはテクスチャより小さいこと） */
-        int countWrapped(long x0, long y0, long x1, long y1) {
+        /** テクスチャの端で折り返す画素の四角の中に、透明度255未満の画素があるか（幅と高さはテクスチャより小さいこと） */
+        boolean anyWrapped(long x0, long y0, long x1, long y1) {
             int ax = (int) Math.floorMod(x0, (long) w), bx = (int) Math.floorMod(x1, (long) w);
             int ay = (int) Math.floorMod(y0, (long) h), by = (int) Math.floorMod(y1, (long) h);
-            int n = 0;
             int[][] xs = ax <= bx ? new int[][] { { ax, bx } } : new int[][] { { ax, w - 1 }, { 0, bx } };
             int[][] ys = ay <= by ? new int[][] { { ay, by } } : new int[][] { { ay, h - 1 }, { 0, by } };
-            for (int[] xr : xs) for (int[] yr : ys) n += count(xr[0], yr[0], xr[1], yr[1]);
-            return n;
+            for (int[] xr : xs) for (int[] yr : ys) if (any(xr[0], yr[0], xr[1], yr[1])) return true;
+            return false;
+        }
+
+        /** 表の大きさ（バイト） */
+        long bytes() {
+            return bits.length * 8L + sum.length * 4L;
         }
     }
 }

@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.event.world.WorldEvent;
 
 import org.lwjgl.opengl.GL11;
 
@@ -19,8 +20,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.compat.XenonShaders;
 import jp.ngt.ngtlib.renderer.GLHelper;
-import jp.ngt.ngtlib.util.NGTUtilClient;
 
 /**
  * B1：遠くの車両の描画スクリプトを数フレームに1回だけ動かし、間のフレームは前回の描画を再生する。
@@ -33,7 +34,8 @@ import jp.ngt.ngtlib.util.NGTUtilClient;
  * <p>
  * 本番の車両スクリプトの多くは時刻（Date.now）で扉などを動かすので、「状態が変わらなければ使い回す」形では効かない。
  * 時刻で動くスクリプトは、フレームレートが変わっても正しく動くように書かれているので、遠くの車両だけ実行の回数を減らす。
- * 距離が settings.script_replay_distance 未満なら毎フレーム、その2倍未満なら2フレームに1回、それより遠ければ4フレームに1回。
+ * 距離が settings.script_replay_distance 未満なら毎フレーム、その2倍未満なら40msに1回、それより遠ければ66msに1回。
+ * 間隔はフレーム数でなく時間で決めるので、FPSが低いときでも遠くの扉などの動きが極端にぎこちなくならない。
  * <p>
  * 記録が使えないとき（初めて見た組み合わせ、記録の途中で部品の表示リストやテクスチャを新しく作る必要が出た）は、
  * 記録を捨ててそのフレームは普通に動かす。表示リストを自分で作るスクリプトや、OpenGLの状態を読むスクリプトは対象にしない。
@@ -47,7 +49,11 @@ public final class ScriptReplay {
     private static final List<ResourceLocation> TEXTURES_LOADED_WHILE_RECORDING = new ArrayList<>();
 
     private static int frame;
+    /** このフレームの始まりの時刻 */
+    private static long frameNanos;
     private static double nearSq, farSq;
+    /** 遠い車両でスクリプトを動かす間隔（時間で決める。FPSが低くても動きが止まって見えないように） */
+    private static final long MID_INTERVAL_NS = 40_000_000L, FAR_INTERVAL_NS = 66_000_000L;
 
     private static final class Entry {
 
@@ -63,7 +69,7 @@ public final class ScriptReplay {
 
         int decidedFrame = -1;
         boolean refresh;
-        int lastRefresh = Integer.MIN_VALUE / 2;
+        long lastRefreshNanos = Long.MIN_VALUE / 2;
         int usedFrame;
         final Map<Integer, Entry> slots = new HashMap<>(4);
     }
@@ -108,7 +114,7 @@ public final class ScriptReplay {
     public static void render(Entity key, int slot, Object renderer, Operation<Void> original, String func,
         Object[] args) {
         // 外側で表示リストを作っている途中なら、その中に入れ子で記録はできない
-        if (recording || GLHelper.isCompiling() || NGTUtilClient.usingShader()) {
+        if (recording || GLHelper.isCompiling() || XenonShaders.active()) {
             original.call(func, args);
             return;
         }
@@ -117,9 +123,9 @@ public final class ScriptReplay {
         st.usedFrame = frame;
         if (st.decidedFrame != frame) {
             st.decidedFrame = frame;
-            int interval = interval(key);
-            st.refresh = interval == 1 || frame - st.lastRefresh >= interval;
-            if (st.refresh) st.lastRefresh = frame;
+            long interval = interval(key);
+            st.refresh = interval == 0 || frameNanos - st.lastRefreshNanos >= interval;
+            if (st.refresh) st.lastRefreshNanos = frameNanos;
         }
         Entry e = st.slots.get(slot);
         if (e == null) st.slots.put(slot, e = new Entry());
@@ -132,7 +138,7 @@ public final class ScriptReplay {
             GL11.glCallList(e.list);
             return;
         }
-        if (interval(key) == 1 || e.seen < 1 || e.needNormal) {
+        if (interval(key) == 0 || e.seen < 1 || e.needNormal) {
             // 近い車両、初めて見た組み合わせ（部品の表示リストがまだない）、前回記録できなかったもの：普通に動かす
             e.needNormal = false;
             e.seen++;
@@ -169,11 +175,12 @@ public final class ScriptReplay {
         GL11.glCallList(e.list);
     }
 
-    private static int interval(Entity e) {
+    /** スクリプトを動かす間隔（0は毎フレーム） */
+    private static long interval(Entity e) {
         double dx = e.posX - RenderManager.renderPosX, dy = e.posY - RenderManager.renderPosY,
             dz = e.posZ - RenderManager.renderPosZ;
         double d = dx * dx + dy * dy + dz * dz;
-        return d < nearSq ? 1 : d < farSq ? 2 : 4;
+        return d < nearSq ? 0 : d < farSq ? MID_INTERVAL_NS : FAR_INTERVAL_NS;
     }
 
     /** 記録の途中で読み込まれたテクスチャは中身が表示リストに入って壊れているので、捨てて次に読み直させる */
@@ -191,17 +198,24 @@ public final class ScriptReplay {
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         frame++;
-        if ((frame & 1023) == 0) sweep();
+        frameNanos = System.nanoTime();
+        if ((frame & 1023) == 0) sweep(false);
+    }
+
+    /** ワールドを閉じたら、記録をすべて消す（前のワールドの車両を持ち続けないように） */
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        if (event.world != null && event.world.isRemote && !ENTRIES.isEmpty()) sweep(true);
     }
 
     /** しばらく描いていない物の記録を消す（表示リストは描画スレッドで消す必要がある） */
-    private static void sweep() {
+    private static void sweep(boolean all) {
         int removed = 0;
         for (java.util.Iterator<Map.Entry<Entity, State>> it = ENTRIES.entrySet()
             .iterator(); it.hasNext();) {
             Map.Entry<Entity, State> me = it.next();
             State st = me.getValue();
-            if (me.getKey().isDead || frame - st.usedFrame > 2048) {
+            if (all || me.getKey().isDead || frame - st.usedFrame > 2048) {
                 for (Entry e : st.slots.values()) {
                     if (e.list != 0) GL11.glDeleteLists(e.list, 1);
                     removed++;

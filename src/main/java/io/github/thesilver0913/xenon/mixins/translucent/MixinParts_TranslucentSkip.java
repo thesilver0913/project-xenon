@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import io.github.thesilver0913.xenon.compat.XenonShaders;
 import io.github.thesilver0913.xenon.translucent.TranslucentFaces;
 import io.github.thesilver0913.xenon.translucent.TranslucentModel;
 import jp.ngt.ngtlib.renderer.DisplayList;
@@ -24,7 +25,6 @@ import jp.ngt.ngtlib.renderer.model.Face;
 import jp.ngt.ngtlib.renderer.model.GroupObject;
 import jp.ngt.ngtlib.renderer.model.IModelNGT;
 import jp.ngt.ngtlib.renderer.model.TextureSet;
-import jp.ngt.ngtlib.util.NGTUtilClient;
 import jp.ngt.rtm.modelpack.cfg.ModelConfig;
 import jp.ngt.rtm.render.ModelObject;
 import jp.ngt.rtm.render.Parts;
@@ -62,7 +62,7 @@ public abstract class MixinParts_TranslucentSkip {
     private void xenon$renderTranslucentOnly(PartsRenderer renderer, CallbackInfo ci) {
         if (!TranslucentFaces.translucentPass || renderer.currentPass != 1) return;
         ResourceLocation texture = TranslucentFaces.boundTexture;
-        if (texture == null || GLHelper.isCompiling() || ignoreMatId(renderer) || NGTUtilClient.usingShader()) return;
+        if (texture == null || GLHelper.isCompiling() || ignoreMatId(renderer) || XenonShaders.active()) return;
         ModelObject modelObj = ((PartsRendererAccessor) renderer).xenon$getModelObject();
         if (!((TranslucentModel) modelObj).xenon$alphaSafe()) return;
         IModelNGT model = modelObj.model;

@@ -8,11 +8,11 @@ import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.AxisAlignedBB;
 
+import io.github.thesilver0913.xenon.compat.XenonShaders;
 import jp.ngt.ngtlib.renderer.model.Face;
 import jp.ngt.ngtlib.renderer.model.GroupObject;
 import jp.ngt.ngtlib.renderer.model.IModelNGT;
 import jp.ngt.ngtlib.renderer.model.Vertex;
-import jp.ngt.ngtlib.util.NGTUtilClient;
 import jp.ngt.rtm.modelpack.cfg.VehicleBaseConfig;
 import jp.ngt.rtm.render.ModelObject;
 
@@ -48,7 +48,7 @@ public final class VehicleCulling {
      */
     public static boolean isOutside(double relX, double relY, double relZ, float radius) {
         ICamera cam = camera;
-        if (cam == null || radius < 0.0F || NGTUtilClient.usingShader()) return false;
+        if (cam == null || radius < 0.0F || XenonShaders.active()) return false;
         double x = relX + RenderManager.renderPosX, y = relY + RenderManager.renderPosY,
             z = relZ + RenderManager.renderPosZ;
         return !cam.isBoundingBoxInFrustum(

@@ -16,6 +16,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.compat.XenonShaders;
 
 /**
  * B5：RTMのテクスチャを、ImageIO と getRGB を通さずに読み込む（{@link PngDecoder}）。
@@ -50,6 +51,12 @@ public class FastTexture extends SimpleTexture {
         }
         PngDecoder.Image image = this.decoded;
         this.decoded = null;
+        if (XenonShaders.active()) {
+            // シェーダーを使っている間は元の読み込み（OptiFineはそこで法線・光沢のテクスチャも読む）。
+            // シェーダーパックを入れたあとのリソースの再読み込みでも、ここを通って元の読み込みに切り替わる
+            super.loadTexture(manager);
+            return;
+        }
         IResource resource = manager.getResource(this.location);
         if (image == null) {
             try (InputStream in = resource.getInputStream()) {

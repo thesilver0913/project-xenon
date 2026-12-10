@@ -40,11 +40,14 @@ public final class RenderGuard {
     private static final class State {
 
         int failures;
-        long suspendedUntil;
-        boolean disabled;
+        /** 更新する側と別のスレッド（シングルプレイのサーバーとクライアント）から読まれるので volatile */
+        volatile long suspendedUntil;
+        volatile boolean disabled;
     }
 
     /** 描画は描画スレッドだけで行われるが、念のため同期する */
+    /** 一度でも失敗が記録されたか（表に入れたあとで立てるので、これが立っていれば表を引くと必ず見つかる） */
+    private static volatile boolean anyFailure;
     private static final Map<Object, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
     /** モデルごとの1行のログの上限 */
     private static final int MAX_LOG_LINES = 10;
@@ -61,7 +64,8 @@ public final class RenderGuard {
 
     /** この物（またはレンダラー）の描画を今は止めておくか */
     public static boolean isSuspended(Object key) {
-        if (key == null || STATES.isEmpty()) return false;
+        // 止めた物が1つもない間（ほとんどの時間）は、ロックのある表を引かずに済ませる（物の数だけ毎回呼ばれる）
+        if (key == null || !anyFailure) return false;
         State s = STATES.get(key);
         if (s == null) return false;
         return s.disabled || System.nanoTime() < s.suspendedUntil;
@@ -87,6 +91,7 @@ public final class RenderGuard {
         synchronized (STATES) {
             s = STATES.computeIfAbsent(key, k -> new State());
         }
+        anyFailure = true;
         s.failures++;
         if (s.failures >= MAX_FAILURES) {
             s.disabled = true;
