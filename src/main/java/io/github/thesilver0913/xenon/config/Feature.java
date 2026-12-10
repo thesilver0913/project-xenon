@@ -72,6 +72,15 @@ public enum Feature {
         "C1: when a model's render script throws an error, pause that model's rendering (10 s, then stop after\n"
             + "3 failures) instead of crashing the game. Reported in the log and once in chat."),
 
+    TICK_GUARD("tick_guard", "mixins.projectxenon.tickguard.json", true,
+        "C1: when an RTM entity (train, bogie, installed object...) or block entity (rail, signal, wire...) throws\n"
+            + "an error while updating, pause that one object (10 s, then stop after 3 failures) instead of crashing\n"
+            + "the server. The object and its save data are kept. Reported in the log and once to online operators."),
+
+    TICK_PROFILE("tick_profile", "mixins.projectxenon.tickprofile.json", true,
+        "H1: adds the operator command '/xenon profile [seconds|stop]', which measures how much of each server tick\n"
+            + "RTM entities and block entities take, by type, with the slowest place. Costs nothing unless running."),
+
     MEMORY_GUARD("memory_guard", null, true,
         "Watch the Java heap. When it stays above settings.memory_warn_percent after garbage collection,\n"
             + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),

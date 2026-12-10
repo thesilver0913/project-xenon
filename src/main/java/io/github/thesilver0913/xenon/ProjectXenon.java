@@ -28,6 +28,13 @@ public class ProjectXenon {
     public static final Logger LOG = LogManager.getLogger("ProjectXenon");
 
     @Mod.EventHandler
+    public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
+        if (XenonLateMixins.isQueued(Feature.TICK_PROFILE)) {
+            event.registerServerCommand(new io.github.thesilver0913.xenon.command.XenonCommand());
+        }
+    }
+
+    @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         // 遅延Mixinの段階ですでに読んでいれば、その内容を使う
         XenonConfig config = XenonConfig.get();
@@ -51,6 +58,12 @@ public class ProjectXenon {
             FMLCommonHandler.instance()
                 .bus()
                 .register(new io.github.thesilver0913.xenon.guard.LoadGuardNotifier(renderGuard));
+        }
+
+        if (XenonLateMixins.isQueued(Feature.TICK_PROFILE)) {
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new io.github.thesilver0913.xenon.profile.TickProfiler());
         }
 
         if (config.isEnabled(Feature.PROFILE) && event.getSide()
