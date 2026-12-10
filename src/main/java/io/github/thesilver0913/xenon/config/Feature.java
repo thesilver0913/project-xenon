@@ -81,8 +81,9 @@ public enum Feature {
 
     VEHICLE_CULLING("vehicle_culling", "mixins.projectxenon.culling.json", true,
         "Skip drawing RTM vehicles and bogies that are completely outside the view (behind or beside the camera).\n"
-            + "RTM draws them every frame because it turns off Minecraft's view check for them. The test uses a sphere\n"
-            + "around the whole model plus the headlight cone, so nothing visible is skipped. Off while a shader pack is in use."),
+            + "RTM draws them every frame because it turns off Minecraft's view check for them. The test uses a box around\n"
+            + "the whole model, turned the same way as the vehicle (plus the headlight cone only while the lights are on),\n"
+            + "so nothing visible is skipped. Off while a shader pack is in use."),
 
     LOAD_GUARD("load_guard", "mixins.projectxenon.loadguard.json", true,
         "C1: when one model of a pack fails to load (e.g. its script needs a missing mod), skip only that model\n"

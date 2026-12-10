@@ -1,6 +1,7 @@
 package io.github.thesilver0913.xenon.mixins.culling;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -8,6 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import io.github.thesilver0913.xenon.culling.VehicleCulling;
+import jp.ngt.rtm.entity.train.EntityTrainBase;
+import jp.ngt.rtm.entity.train.util.TrainState.TrainStateType;
 import jp.ngt.rtm.entity.vehicle.EntityVehicleBase;
 import jp.ngt.rtm.entity.vehicle.RenderVehicleBase;
 import jp.ngt.rtm.modelpack.modelset.ModelSetVehicleBase;
@@ -29,7 +32,17 @@ public abstract class MixinRenderVehicleBase_VehicleCulling {
         ModelSetVehicleBase<?> set = ((EntityVehicleBase<?>) entity).getModelSet();
         if (!(set instanceof ModelSetVehicleBaseClient) || set.isDummy()) return;
         ModelSetVehicleBaseClient<?> client = (ModelSetVehicleBaseClient<?>) set;
-        float r = VehicleCulling.vehicleRadius(client, client.vehicleModel, client.getConfig());
-        if (VehicleCulling.isOutside(x, y, z, r)) ci.cancel();
+        VehicleCulling.Shape shape = VehicleCulling.vehicleShape(client, client.vehicleModel, client.getConfig());
+        if (shape == null) return;
+        EntityVehicleBase<?> v = (EntityVehicleBase<?>) entity;
+        // 光の効果は列車の灯火が点いているときだけ描かれる（RenderVehicleBase.renderLightEffect）
+        boolean lights = entity instanceof EntityTrainBase
+            && ((EntityTrainBase) entity).getTrainStateData(TrainStateType.State_Light.id) > 0;
+        // 向きは RenderVehicleBase.renderVehicleBase と同じ補間
+        float rYaw = v.prevRotationYaw
+            + MathHelper.wrapAngleTo180_float(v.rotationYaw - v.prevRotationYaw) * partialTick;
+        float rPitch = v.prevRotationPitch + (v.rotationPitch - v.prevRotationPitch) * partialTick;
+        float rRoll = v.prevRotationRoll + (v.rotationRoll - v.prevRotationRoll) * partialTick;
+        if (VehicleCulling.isOutside(x, y, z, rYaw, rPitch, rRoll, lights ? shape.withLights : shape.body)) ci.cancel();
     }
 }
