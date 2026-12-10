@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.Tessellator;
 import org.lwjgl.opengl.GL11;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.replay.ScriptReplay;
 import jp.ngt.ngtlib.renderer.NGTTessellator;
 
 /**
@@ -74,6 +75,8 @@ public final class RenderGuard {
      * @param drawing 描画の途中だったか（OpenGLの後始末が要るか）
      */
     public static void onError(Object key, String modelName, String what, boolean drawing, RuntimeException e) {
+        // B1の記録の途中なら、途中までの記録は使わない
+        if (ScriptReplay.recording) ScriptReplay.dirty = true;
         if (drawing) {
             // 描きかけのTessellatorを閉じる（そのままだと次の描画で「Already tesselating!」になって落ちる）
             closeTessellators();

@@ -64,6 +64,12 @@ public enum Feature {
             + "Faces that touch only opaque texels draw nothing in that pass, so the picture is unchanged.\n"
             + "Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
 
+    SCRIPT_REPLAY("script_replay", "mixins.projectxenon.replay.json", true,
+        "B1: for RTM vehicles farther than settings.script_replay_distance, run the render script only every 2nd\n"
+            + "(farther than twice the distance: every 4th) frame and replay the recorded drawing in between.\n"
+            + "The vehicle itself still moves smoothly; only animated parts (doors, pantographs, wheels) update less often.\n"
+            + "Off while a shader pack is in use."),
+
     VEHICLE_CULLING("vehicle_culling", "mixins.projectxenon.culling.json", true,
         "Skip drawing RTM vehicles and bogies that are completely outside the view (behind or beside the camera).\n"
             + "RTM draws them every frame because it turns off Minecraft's view check for them. The test uses a sphere\n"

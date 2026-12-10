@@ -29,6 +29,7 @@ public final class XenonConfig {
     private final boolean verifySkipInitCopy;
     /** memory_guard が知らせるヒープの使用率（GCのあと） */
     private final int memoryWarnPercent;
+    private final int scriptReplayDistance;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -63,6 +64,13 @@ public final class XenonConfig {
             50,
             99,
             "memory_guard: warn when the heap is still this full (percent of -Xmx) right after garbage collection.");
+        this.scriptReplayDistance = cfg.getInt(
+            "script_replay_distance",
+            CATEGORY_SETTINGS,
+            48,
+            16,
+            1024,
+            "script_replay: vehicles nearer than this (blocks) run their render script every frame.");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -86,6 +94,10 @@ public final class XenonConfig {
             Runtime.getRuntime()
                 .availableProcessors() - 1,
             1);
+    }
+
+    public int scriptReplayDistance() {
+        return scriptReplayDistance;
     }
 
     public int memoryWarnPercent() {

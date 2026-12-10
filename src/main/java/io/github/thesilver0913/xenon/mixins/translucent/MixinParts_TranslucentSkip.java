@@ -89,6 +89,11 @@ public abstract class MixinParts_TranslucentSkip {
         boolean smoothing = ((ModelConfig) ((PartsRendererAccessor) renderer).xenon$getModelSet()
             .getConfig()).smoothing;
         if (!GLHelper.isValid(list)) {
+            if (io.github.thesilver0913.xenon.replay.ScriptReplay.recording) {
+                // B1の記録の途中では表示リストを作れない（記録は捨てられ、次に普通に描くときに作る）
+                io.github.thesilver0913.xenon.replay.ScriptReplay.dirty = true;
+                return;
+            }
             TranslucentFaces.Mask mask = TranslucentFaces.mask(texture);
             if (mask == null) {
                 byTexture.put(texture, Boolean.FALSE);

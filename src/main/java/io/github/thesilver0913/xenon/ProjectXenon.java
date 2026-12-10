@@ -60,6 +60,14 @@ public class ProjectXenon {
                 .register(new io.github.thesilver0913.xenon.guard.LoadGuardNotifier(renderGuard));
         }
 
+        if (XenonLateMixins.isQueued(Feature.SCRIPT_REPLAY) && event.getSide()
+            .isClient()) {
+            io.github.thesilver0913.xenon.replay.ScriptReplay.configure(config.scriptReplayDistance());
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new io.github.thesilver0913.xenon.replay.ScriptReplay());
+        }
+
         if (XenonLateMixins.isQueued(Feature.TICK_PROFILE)) {
             FMLCommonHandler.instance()
                 .bus()
