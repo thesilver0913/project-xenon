@@ -43,12 +43,14 @@ public class ProjectXenon {
         if (config.isEnabled(Feature.MEMORY_GUARD)) {
             io.github.thesilver0913.xenon.guard.MemoryWatch.start(config.memoryWarnPercent());
         }
-        if ((config.isEnabled(Feature.LOAD_GUARD) || config.isEnabled(Feature.MEMORY_GUARD)) && event.getSide()
-            .isClient()) {
+        boolean renderGuard = XenonLateMixins.isQueued(Feature.RENDER_GUARD);
+        if ((config.isEnabled(Feature.LOAD_GUARD) || config.isEnabled(Feature.MEMORY_GUARD) || renderGuard)
+            && event.getSide()
+                .isClient()) {
             // チャットに出すのはクライアントだけ（サーバーではログだけ）
             FMLCommonHandler.instance()
                 .bus()
-                .register(new io.github.thesilver0913.xenon.guard.LoadGuardNotifier());
+                .register(new io.github.thesilver0913.xenon.guard.LoadGuardNotifier(renderGuard));
         }
 
         if (config.isEnabled(Feature.PROFILE) && event.getSide()

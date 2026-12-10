@@ -63,6 +63,10 @@ public enum Feature {
         "C1: when one model of a pack fails to load (e.g. its script needs a missing mod), skip only that model\n"
             + "instead of stopping the game. Skipped models are listed in the log and once in chat."),
 
+    RENDER_GUARD("render_guard", "mixins.projectxenon.renderguard.json", true,
+        "C1: when a model's render script throws an error, pause that model's rendering (10 s, then stop after\n"
+            + "3 failures) instead of crashing the game. Reported in the log and once in chat."),
+
     MEMORY_GUARD("memory_guard", null, true,
         "Watch the Java heap. When it stays above settings.memory_warn_percent after garbage collection,\n"
             + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),

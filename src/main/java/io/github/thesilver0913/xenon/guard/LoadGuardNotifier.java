@@ -10,11 +10,22 @@ import net.minecraft.util.EnumChatFormatting;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
-/** C1・メモリの見張り：ワールドに入っているとき、知らせることがあればチャットに出す（クライアントだけ） */
+/** C1（読み込みと描画）・メモリの見張り：ワールドに入っているとき、知らせることがあればチャットに出す（クライアントだけ） */
 public final class LoadGuardNotifier {
 
     private static final int MAX_LISTED = 5;
     private boolean loadFailuresShown;
+    private final boolean renderGuard;
+
+    public LoadGuardNotifier(boolean renderGuard) {
+        this.renderGuard = renderGuard;
+    }
+
+    /** 描画のフレームの終わり：失敗したスクリプトが残したOpenGLのスタックを戻す */
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && renderGuard) RenderGuard.onFrameEnd();
+    }
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
@@ -40,6 +51,13 @@ public final class LoadGuardNotifier {
                         new ChatComponentTranslation("projectxenon.load_guard.more", failed.size() - MAX_LISTED));
                 }
             }
+        }
+
+        for (String model; (model = RenderGuard.CHAT_QUEUE.poll()) != null;) {
+            ChatComponentTranslation msg = new ChatComponentTranslation("projectxenon.render_guard.failed", model);
+            msg.getChatStyle()
+                .setColor(EnumChatFormatting.YELLOW);
+            mc.thePlayer.addChatMessage(msg);
         }
 
         String memoryWarning = MemoryWatch.takePendingWarning();

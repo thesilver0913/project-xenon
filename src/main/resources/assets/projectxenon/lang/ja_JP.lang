@@ -1,3 +1,4 @@
 projectxenon.load_guard.skipped=[Project Xenon] 読み込めなかったモデルが%s個あり、飛ばしました。詳しくはログを見てください。
 projectxenon.load_guard.more= ほか%s個
 projectxenon.memory.low=[Project Xenon] メモリがほぼいっぱいです（片付けたあとで%s）。早めに保存してゲームを再起動してください。
+projectxenon.render_guard.failed=[Project Xenon] モデル %s の描画スクリプトでエラーが出たため、描画を止めました。詳しくはログを見てください。
