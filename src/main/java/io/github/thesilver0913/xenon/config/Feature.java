@@ -135,6 +135,14 @@ public enum Feature {
             + "last built (same ballast block, height and corner heights), and for air blocks. Reduces FPS drops while chunks\n"
             + "with many rails load. Client only."),
 
+    /** ForgeMultipartがデータを受け取ったときの無駄な明るさの計算を省く（クライアントだけ、ForgeMultipartがあるときだけ当たる） */
+    MULTIPART_LIGHT("multipart_light", "mixins.projectxenon.multipartlight.json", true,
+        "ForgeMultipart (used by ProjectRed and others): when the client receives a multipart tile's data, it puts the same\n"
+            + "block again, which does nothing but forces a light recalculation before the parts are loaded. Light-emitting\n"
+            + "parts are treated as dark, so the light around them is erased and recalculated, which can freeze the game for\n"
+            + "tens of seconds right after joining a server with many lights. Skip putting the same block again on the client.\n"
+            + "The light stays as the server sent it. Client only. Does nothing without ForgeMultipart."),
+
     /** 列車からの振り落としを調べるため、乗っている状態がおかしくなった瞬間をログに出す（クライアントだけ、測るだけ） */
     RIDE_WATCH("ride_watch", "mixins.projectxenon.ridewatch.json", true,
         "Investigation: while riding an RTM seat, floor or vehicle, log the moment something goes wrong (the seat has no train\n"
