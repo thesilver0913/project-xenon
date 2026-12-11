@@ -75,9 +75,13 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 
 できたjarは `build/libs/` に出ます（`-dev`・`-sources`の付かないものが配布用）。
 
+## 問い合わせ
+
+不具合の報告は [GitHubのIssues](https://github.com/thesilver0913/project-xenon/issues) へお願いします。そのほかの問い合わせは、渡瀬裕貴（X: [@yuuki_watase](https://x.com/yuuki_watase)）までお願いします。
+
 ## ライセンス
 
-[MIT](LICENSE)。© 2026 葛城ひなた（X: [@k_hinata_vrc](https://x.com/k_hinata_vrc)）
+[MIT](LICENSE)。© 2026 葛城ひなた
 
 KaizPatchX（LGPLv3）やCrossTie（LGPLv3）などのコードは含んでいません。
 
@@ -108,6 +112,10 @@ Project Xenon is an unofficial add-on patch mod for [KaizPatchX](https://github.
 - This mod is unofficial and not affiliated with the authors of KaizPatchX or RTM.
 - Keep `-Xmx` at least about 4 GB below your PC's physical memory. Graphics drivers, textures and OpenGL display lists use memory outside the Java heap; a too large heap can starve them and crash inside the driver (only an `hs_err_pid*.log` is left).
 
+### Contact
+
+Please report bugs on [GitHub Issues](https://github.com/thesilver0913/project-xenon/issues). For other inquiries, contact Yuuki Watase (X: [@yuuki_watase](https://x.com/yuuki_watase)).
+
 ### License
 
-MIT. © 2026 Katsuragi Hinata (X: [@k_hinata_vrc](https://x.com/k_hinata_vrc))
+MIT. © 2026 Katsuragi Hinata
