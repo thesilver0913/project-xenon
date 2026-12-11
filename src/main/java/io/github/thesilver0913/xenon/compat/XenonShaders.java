@@ -14,7 +14,11 @@ import jp.ngt.ngtlib.util.NGTUtilClient;
  * OptiFineのシェーダーは見分けない。ここではそれに加えて、OptiFineのシェーダーパックが読み込まれているか
  * （Shaders.shaderPackLoaded）を見る。OptiFineの版によってクラスの場所が違うので、知っている場所を順に探す。
  * Angelica（Irisの移植）のシェーダーは、Irisの公開API（IrisApi.getInstance().isShaderPackInUse()）で見る。
- * 見つからなければ（OptiFineやAngelicaがない、場所が違う）、その分は「使っていない」とする。
+ * SwanSong（Beddiumと組み合わせるシェーダーMOD）は、公開API（ShaderStateInfo.isInitialized()）で見る。
+ * 見つからなければ（OptiFine・Angelica・SwanSongがない、場所が違う）、その分は「使っていない」とする。
+ * <p>
+ * SwanSongは、いま影（太陽から見た奥行き）を描いているか（ShaderStateInfo.shadowPassActive()）も教えてくれる。
+ * 車両の間引きは、それを見て影を描いている間だけ止める（{@link #cullingAllowed()}）。
  */
 public final class XenonShaders {
 
@@ -27,6 +31,9 @@ public final class XenonShaders {
     private static final String IRIS_API = "net.irisshaders.iris.api.v0.IrisApi";
     private static MethodHandle irisGetInstance, irisInUse;
     private static Object irisApi;
+    /** SwanSongの公開API */
+    private static final String SWANSONG_API = "com.ventooth.swansong.api.ShaderStateInfo";
+    private static MethodHandle swanSongLoaded, swanSongShadowPass;
 
     private XenonShaders() {}
 
@@ -43,7 +50,50 @@ public final class XenonShaders {
                 ProjectXenon.LOG.warn("[shaders] Could not read OptiFine's shader state; treating shaders as off", t);
             }
         }
-        return irisActive();
+        if (irisActive()) return true;
+        return swanSongActive();
+    }
+
+    /**
+     * 車両の間引き（視錐台の外の車両を描かない）をしてよいか。
+     * シェーダーを使っていなければよい。SwanSongのシェーダーでは、影を描いている間だけ止める
+     * （カメラの外の車両も影を落とすので、カメラの視錐台で省くと影が消える）。
+     * OptiFineとAngelicaのシェーダーでは、影を描いているかを確かめていないので止める。
+     */
+    public static boolean cullingAllowed() {
+        if (NGTUtilClient.usingShader()) return false;
+        if (!resolved) resolve();
+        MethodHandle h = optifinePackLoaded;
+        if (h != null) {
+            try {
+                if ((boolean) h.invokeExact()) return false;
+            } catch (Throwable t) {
+                return false; // active() が次に呼ばれたときに記録して読まなくなる
+            }
+        }
+        if (irisActive()) return false;
+        if (!swanSongActive()) return true;
+        MethodHandle s = swanSongShadowPass;
+        if (s == null) return false;
+        try {
+            return !(boolean) s.invokeExact();
+        } catch (Throwable t) {
+            swanSongShadowPass = null;
+            ProjectXenon.LOG.warn("[shaders] Could not read SwanSong's shadow pass state; not culling vehicles", t);
+            return false;
+        }
+    }
+
+    private static boolean swanSongActive() {
+        MethodHandle h = swanSongLoaded;
+        if (h == null) return false;
+        try {
+            return (boolean) h.invokeExact();
+        } catch (Throwable t) {
+            swanSongLoaded = null;
+            ProjectXenon.LOG.warn("[shaders] Could not read SwanSong's shader state; treating shaders as off", t);
+            return false;
+        }
     }
 
     private static boolean irisActive() {
@@ -94,6 +144,26 @@ public final class XenonShaders {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             irisGetInstance = irisInUse = null;
             ProjectXenon.LOG.warn("[shaders] Found the Iris API but could not read its shader state", e);
+        }
+        try {
+            Class<?> c = Class.forName(SWANSONG_API, false, XenonShaders.class.getClassLoader());
+            MethodType bool = MethodType.methodType(boolean.class);
+            swanSongLoaded = MethodHandles.publicLookup()
+                .findStatic(c, "isInitialized", bool);
+            try {
+                swanSongShadowPass = MethodHandles.publicLookup()
+                    .findStatic(c, "shadowPassActive", bool);
+            } catch (ReflectiveOperationException e) {
+                ProjectXenon.LOG.warn(
+                    "[shaders] SwanSong has no shadowPassActive(); vehicles are not culled while its shaders are on");
+            }
+            ProjectXenon.LOG.info(
+                "[shaders] SwanSong found; rendering features step aside while a shader pack is loaded (vehicle culling stays on outside the shadow pass)");
+        } catch (ClassNotFoundException | NoClassDefFoundError ignored) {
+            // SwanSongがない
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            swanSongLoaded = swanSongShadowPass = null;
+            ProjectXenon.LOG.warn("[shaders] Found SwanSong but could not read its shader state", e);
         }
         resolved = true;
     }

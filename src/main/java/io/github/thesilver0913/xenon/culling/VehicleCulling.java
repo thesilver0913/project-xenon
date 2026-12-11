@@ -32,7 +32,8 @@ import jp.ngt.rtm.render.ModelObject;
  * 灯火が点いているときだけ、光の効果（ヘッドライトの円錐など）の届く範囲を箱に足す。
  * 箱の各面には、描画スクリプトの中で部品が動く分（扉・パンタグラフなど）の余裕を足す。
  * 回した箱は、視錐台の6つの面それぞれと「箱の中でいちばん面の内側寄りの点」で比べるので、斜めを向いた長い車両でも箱が膨らまない。
- * 視錐台が分からないとき（世界の描画の外から呼ばれた）、モデルがまだ読み込まれていないとき、シェーダーを使っているときは省かない。
+ * 視錐台が分からないとき（世界の描画の外から呼ばれた）、モデルがまだ読み込まれていないときは省かない。
+ * シェーダーを使っているときは、{@link XenonShaders#cullingAllowed()} が許す間（SwanSongで影を描いていない間）だけ省く。
  */
 public final class VehicleCulling {
 
@@ -101,7 +102,7 @@ public final class VehicleCulling {
     public static boolean isOutside(double relX, double relY, double relZ, float yaw, float pitch, float roll,
         float[] box) {
         ICamera cam = camera;
-        if (cam == null || box == null || XenonShaders.active()) return false;
+        if (cam == null || box == null || !XenonShaders.cullingAllowed()) return false;
         // 描画と同じ回転 R = Ry(yaw)・Rx(-pitch)・Rz(roll)（GL11.glRotatef を順に掛けたもの）
         double[] m = rotation(yaw, pitch, roll);
         double cx = (box[0] + box[3]) * 0.5, cy = (box[1] + box[4]) * 0.5, cz = (box[2] + box[5]) * 0.5;
