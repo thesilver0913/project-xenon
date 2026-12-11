@@ -107,7 +107,8 @@ public enum Feature {
             + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),
 
     PROFILE("profile", "mixins.projectxenon.profile.json", false,
-        "Measurement: logs RTM model pack loading time and, in game, frame time and RTM render time every 10 s (prefix [profile]). No gameplay effect.");
+        "Measurement: logs RTM model pack loading time and, in game, frame time, RTM render time and chunk updates\n"
+            + "(how many sections were rebuilt and which blocks and code asked for it) every 10 s (prefix [profile]). No gameplay effect.");
 
     /** cfgファイルでの項目名 */
     public final String key;

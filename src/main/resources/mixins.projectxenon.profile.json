@@ -22,7 +22,9 @@
     "MixinCachedModelUtil_Profile",
     "MixinPolygonModel_Profile",
     "MixinGroupObject_Profile",
-    "MixinAsyncCachedModel_Profile"
+    "MixinAsyncCachedModel_Profile",
+    "MixinRenderGlobal_Profile",
+    "MixinWorldRenderer_Profile"
   ],
   "server": []
 }

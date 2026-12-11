@@ -1,6 +1,6 @@
 # 試用版の確認手順（本番のPCで行う）
 
-試用版（`projectxenon-0.1.0-pre.1.jar`）を本番のPCで試し、開発機では確かめられないことを確かめるための手順。開発機はGPUを使えないので、FPSと、実際に走る列車の見た目はここで見る。
+試用版（`projectxenon-0.1.0-pre.2.jar` など）を本番のPCで試し、開発機では確かめられないことを確かめるための手順。開発機はGPUを使えないので、FPSと、実際に走る列車の見た目はここで見る。
 
 所要時間はおよそ1時間。全部を一度にやらなくてもよい。気づいたことは「記録するもの」の形でメモしておく。
 
@@ -65,6 +65,22 @@ OptiFineのシェーダーパックを入れた状態でも同じ場所を見る
 5. シェーダーなしとありで、1回ずつ行う
 
 比べ終わったら、機能を `true` に戻し、`profile` を `false` に戻す。
+
+### チャンクの作り直し（立ち止まっていてもFPSが落ちるとき）
+
+`profile` を `true` にしているあいだは、10秒ごとに次の行も出る。
+
+```
+[profile] chunk updates: rebuilt=… sections (…/s, … ms per frame, max … ms), requests: block=…, light=…, range=…
+[profile]   chunk update source: block RTM:… <- TileEntity… x…
+[profile]   chunk update spot: x y z RTM:… x…
+```
+
+- `rebuilt`：描画用のデータを作り直した区画（16×16×16）の数と、1フレームあたりの時間
+- `chunk update source`：作り直しを頼んだブロックの種類と、頼んだコード（RTMの装置のクラス、`NetHandlerPlayClient` ならサーバーから届いた変更）。多い順に5つ
+- `chunk update spot`：作り直しを頼まれた回数の多い場所。多い順に5つ
+
+誰も動いていない場所で立ち止まり、FPSが落ちたときの10秒分の行を控える。F3の1行目の「… chunk updates」も一緒に見る。
 
 ## 6. サーバーの負荷（任意。シングルプレイかテストサーバーで）
 

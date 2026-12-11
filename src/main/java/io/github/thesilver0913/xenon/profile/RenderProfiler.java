@@ -112,6 +112,7 @@ public final class RenderProfiler {
                 pickPasses / (double) frames,
                 railCount / (double) frames,
                 railNanos / 1e6 / frames));
+        ChunkUpdateProfiler.report(frames, seconds);
     }
 
     private void reset(long now) {
@@ -125,5 +126,6 @@ public final class RenderProfiler {
         pickPasses = 0;
         railNanos = 0;
         railCount = 0;
+        ChunkUpdateProfiler.reset();
     }
 }
