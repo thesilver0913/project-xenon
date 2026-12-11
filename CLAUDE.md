@@ -37,7 +37,7 @@ Minecraft 1.7.10のRTM（KaizPatchX）の不都合（起動の遅さ・描画の
 ## git
 
 - ユーザー名とメールは thesilver0913 のものを使う
-- mainブランチに直接コミットする。pushはしない（ユーザーが行う）
+- mainブランチに直接コミットする。リモートは GitHub の `thesilver0913/project-xenon`（パブリック）。pushはユーザーに頼まれたときだけ行う
 - コミットメッセージの末尾に `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` を付ける
 
 ## 段階0：開発環境（最初にやること）

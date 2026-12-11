@@ -1162,3 +1162,9 @@ CrossTieとは併用しないと決めたので、これまでCrossTieに任せ�
 - レールの上の列車、信号機や信号の制御（Signal Controller・ATSAssist）を実際に動かしたときの確認。ワールドに設置物を置いていないので、TileEntityの描画とtickは今回は通っていない
 - サーバー側（WebCTC・IFTTTを含む）での確認
 
+
+## 試用版とGitHubでの管理（2026-12-11）
+
+- リポジトリをGitHubに置く：`thesilver0913/project-xenon`（パブリック）。手元のフォルダ名は`rtm-xenon`のまま。コミットの作者欄（thesilver0913のメール）とCLAUDE.mdのフォルダの場所は、そのまま公開してよいと決めた
+- pushは、ユーザーに頼まれたときだけ行う
+- 試用版：`0.1.0-pre.1`（gitのタグ。jarの名前とMODの版はタグから付く）。本番のPCで試す手順は[trial.md](trial.md)にまとめた。開発機で確かめられなかったこと（FPS、走る列車と台車、信号機と設置物、シェーダーパック）を見る

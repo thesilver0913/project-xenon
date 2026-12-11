@@ -4,7 +4,7 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 
 > 開発中です（段階3：読み込みの高速化）。入っている機能はまだ一部です。
 
-仕様と進み具合は [docs/spec.md](docs/spec.md) にまとめています。
+仕様と進み具合は [docs/spec.md](docs/spec.md) にまとめています。試用版を試す手順は [docs/trial.md](docs/trial.md) にあります。
 
 ## 前提MOD
 
