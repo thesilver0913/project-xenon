@@ -1,6 +1,7 @@
 package io.github.thesilver0913.xenon.loader;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.launchwrapper.Launch;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.compat.XenonFork;
 import io.github.thesilver0913.xenon.config.Feature;
 import io.github.thesilver0913.xenon.config.XenonConfig;
 import io.github.tox1cozz.mixinbooterlegacy.ILateMixinLoader;
@@ -23,6 +25,19 @@ public class XenonLateMixins implements ILateMixinLoader {
 
     private static final Set<String> QUEUED = ConcurrentHashMap.newKeySet();
 
+    /**
+     * 管理者のKaizPatchXフォーク（rtm-multithreaded）が本体の中で同じことをしている機能。フォークが入っていれば止める。
+     * 並列読み込みとスクリプトの使い回しは、フォークが同じ場所（ModelPackLoadThreadのスレッド数、ScriptUtil）を書き換えている。
+     */
+    private static final EnumSet<Feature> COVERED_BY_FORK = EnumSet.of(
+        Feature.SCRIPT_CACHE,
+        Feature.PARALLEL_LOAD,
+        Feature.FAST_TE_LIST,
+        Feature.SIGNAL_REDRAW,
+        Feature.LOGIN_PACKET_GUARD,
+        Feature.VEHICLE_RENDER_DISTANCE,
+        Feature.FIX_SCRIPT_INIT);
+
     @Override
     public List<String> getMixinConfigs() {
         if (isCrossTiePresent()) {
@@ -30,6 +45,11 @@ public class XenonLateMixins implements ILateMixinLoader {
             ProjectXenon.LOG.warn(
                 "CrossTie is installed. Project Xenon is not meant to be used together with CrossTie; "
                     + "overlapping features are turned off, but this combination is not tested. Install only one of the two.");
+        }
+        if (XenonFork.isPresent()) {
+            ProjectXenon.LOG.info(
+                "The KaizPatchX fork rtm-multithreaded is installed; features it already provides are turned off: {}",
+                COVERED_BY_FORK);
         }
         List<String> configs = new ArrayList<>();
         for (Feature feature : Feature.values()) {
@@ -46,6 +66,10 @@ public class XenonLateMixins implements ILateMixinLoader {
             .isEnabled(feature);
         if (!enabled) {
             ProjectXenon.LOG.info("Feature '{}' is disabled in config; skipping {}", feature.key, mixinConfig);
+            return false;
+        }
+        if (COVERED_BY_FORK.contains(feature) && XenonFork.isPresent()) {
+            ProjectXenon.LOG.info("Feature '{}' is skipped because the KaizPatchX fork provides it", feature.key);
             return false;
         }
         if (feature == Feature.SCRIPT_CACHE && isCrossTiePresent()) {

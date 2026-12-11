@@ -30,6 +30,7 @@ public final class XenonConfig {
     /** memory_guard が知らせるヒープの使用率（GCのあと） */
     private final int memoryWarnPercent;
     private final int scriptReplayDistance;
+    private final int vehicleRenderDistance;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -71,6 +72,13 @@ public final class XenonConfig {
             16,
             1024,
             "script_replay: vehicles nearer than this (blocks) run their render script every frame.");
+        this.vehicleRenderDistance = cfg.getInt(
+            "vehicle_render_distance",
+            CATEGORY_SETTINGS,
+            1024,
+            0,
+            4096,
+            "vehicle_render_distance: draw vehicles up to this distance (blocks). 0 = Minecraft's own distance (about 140).");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -98,6 +106,10 @@ public final class XenonConfig {
 
     public int scriptReplayDistance() {
         return scriptReplayDistance;
+    }
+
+    public int vehicleRenderDistance() {
+        return vehicleRenderDistance;
     }
 
     public int memoryWarnPercent() {

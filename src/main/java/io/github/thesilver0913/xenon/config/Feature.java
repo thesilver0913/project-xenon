@@ -102,6 +102,32 @@ public enum Feature {
         "H1: adds the operator command '/xenon profile [seconds|stop]', which measures how much of each server tick\n"
             + "RTM entities and block entities take, by type, with the slowest place. Costs nothing unless running."),
 
+    /** 画面に描く装置の一覧の removeAll を、消す物がないときは飛ばす（管理者のフォークから移した、クライアントだけ） */
+    FAST_TE_LIST("fast_te_list", "mixins.projectxenon.telist.json", true,
+        "Skip the scan of the whole tile entity render list when a rebuilt chunk section removed nothing from it.\n"
+            + "With thousands of RTM blocks, every chunk section rebuild used to compare against all of them. Client only."),
+
+    /** 信号機のデータを受け取ったとき、区画の作り直しを区画に描かれる部分が変わったときだけにする（フォークから移した、クライアントだけ） */
+    SIGNAL_REDRAW("signal_redraw", "mixins.projectxenon.signal.json", true,
+        "Signals: rebuild the chunk section only when the part drawn into the chunk (base block, direction, model) changed.\n"
+            + "Signal level changes are drawn every frame anyway. Client only."),
+
+    /** ログイン中に届いたRTMのパケットで接続を切られないようにする（フォークから移した、クライアントだけ） */
+    LOGIN_PACKET_GUARD("login_packet_guard", "mixins.projectxenon.loginguard.json", true,
+        "Ignore RTM packets (sounds, large rails, wires) that arrive while logging in, before the client has a world.\n"
+            + "They used to throw NullPointerException and get the connection closed. Client only."),
+
+    /** 車両を描く距離を設定で決める（フォークから移した、クライアントだけ） */
+    VEHICLE_RENDER_DISTANCE("vehicle_render_distance", "mixins.projectxenon.renderdist.json", true,
+        "Draw trains and other vehicles up to settings.vehicle_render_distance blocks (Minecraft hides them at about 140).\n"
+            + "The server only sends vehicles within its view distance and entity tracking range. Client only."),
+
+    /** C2 スクリプトの準備を1回だけにし、古いJava 8ではパックの読み込み中にスクリプトを1本ずつ動かす（フォークから移した） */
+    FIX_SCRIPT_INIT("fix_script_init", "mixins.projectxenon.scriptfix.json", true,
+        "Fix: prepare RTM's script engine only once when packs load in parallel (a race could break Forge's class loader\n"
+            + "and crash with NoClassDefFoundError), and on old Java 8 (such as 1.8.0_51 from the launcher) run scripts one at a\n"
+            + "time while packs load, because that Nashorn can freeze when several threads run scripts."),
+
     MEMORY_GUARD("memory_guard", null, true,
         "Watch the Java heap. When it stays above settings.memory_warn_percent after garbage collection,\n"
             + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),
