@@ -128,6 +128,13 @@ public enum Feature {
             + "and crash with NoClassDefFoundError), and on old Java 8 (such as 1.8.0_51 from the launcher) run scripts one at a\n"
             + "time while packs load, because that Nashorn can freeze when several threads run scripts."),
 
+    /** 列車からの振り落としを調べるため、乗っている状態がおかしくなった瞬間をログに出す（クライアントだけ、測るだけ） */
+    RIDE_WATCH("ride_watch", "mixins.projectxenon.ridewatch.json", true,
+        "Investigation: while riding an RTM seat, floor or vehicle, log the moment something goes wrong (the seat has no train\n"
+            + "on the client, the player drifts away from the seat, the moving train stops being updated or stops receiving\n"
+            + "position packets, or the ride ends without sneaking), with positions and recent packets. Prefix [ride_watch].\n"
+            + "Client only. No gameplay effect."),
+
     MEMORY_GUARD("memory_guard", null, true,
         "Watch the Java heap. When it stays above settings.memory_warn_percent after garbage collection,\n"
             + "log the numbers and warn once in chat (at most every 10 minutes). No gameplay effect."),

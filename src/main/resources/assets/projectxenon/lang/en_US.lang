@@ -2,3 +2,4 @@ projectxenon.load_guard.skipped=[Project Xenon] %s model(s) could not be loaded 
 projectxenon.load_guard.more= ...and %s more
 projectxenon.memory.low=[Project Xenon] Memory is almost full (%s after cleanup). Save your work and restart the game soon.
 projectxenon.render_guard.failed=[Project Xenon] The render script of model %s failed, so its rendering was paused. See the log for details.
+projectxenon.ride_watch.logged=[Project Xenon] Logged a problem with riding the train ([ride_watch]). It helps to find why players fall off trains.

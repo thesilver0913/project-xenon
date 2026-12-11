@@ -83,6 +83,14 @@ public class ProjectXenon {
                 .register(new io.github.thesilver0913.xenon.profile.TickProfiler());
         }
 
+        if (XenonLateMixins.isQueued(Feature.RIDE_WATCH) && event.getSide()
+            .isClient()) {
+            // RideWatchはクライアントのクラスを使うので、クライアントのときだけ読み込む
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new io.github.thesilver0913.xenon.ride.RideWatch());
+        }
+
         if (config.isEnabled(Feature.PROFILE) && event.getSide()
             .isClient()) {
             // RenderProfilerはクライアントのクラスを使うので、クライアントのときだけ読み込む

@@ -82,6 +82,21 @@ OptiFineのシェーダーパックを入れた状態でも同じ場所を見る
 
 誰も動いていない場所で立ち止まり、FPSが落ちたときの10秒分の行を控える。F3の1行目の「… chunk updates」も一緒に見る。
 
+## 5b. 列車からの振り落とし
+
+`ride_watch`（既定でオン）が、RTMの座席・床・車両に乗っている間の乱れをログに出す。振り落とされたら、そのまま遊び続けてよい。チャットに「列車に乗っている状態の乱れをログに記録しました」と出ていれば、記録できている。
+
+ログ（`logs/fml-client-latest.log`）で `[ride_watch]` を探し、その行と直後の `recent packets` の行を控える。あわせて、そのときの様子（座っていたか・立ち乗りか・車内を歩いていたか、速さ、カーブや駅の近くか、スニークで戻ったか）をメモする。
+
+| 出る文 | 意味 |
+| --- | --- |
+| `the seat/floor the player rides has no train on the client` | 乗っている座席・床から、クライアントで列車が見つからない |
+| `the seat/floor is … m away from its place on the train` | 座席・床が、列車の上の本来の場所からずれている |
+| `the player is … m away from what it rides` | プレイヤーが、乗っている物から離れている |
+| `the moving train has not been updated on the client` | 走っている列車が、クライアントで動いていない（`NOT LOADED` が付いていれば、列車のいるチャンクが届いていない） |
+| `no position packet for the moving train` | 走っている列車の位置が、サーバーから届いていない |
+| `the player stopped riding without sneaking` | スニークしていないのに、乗っている状態が外れた |
+
 ## 6. サーバーの負荷（任意。シングルプレイかテストサーバーで）
 
 OPの権限があるワールドで `/xenon profile 60` を打つ。60秒後に、RTMの物の更新が1tickのうちに使った時間と、いちばん重かった場所の座標がチャットに出る。列車を何本か走らせた状態で、その結果を控える。本番のサーバーで使うのは、管理者に入れてもらってから。
