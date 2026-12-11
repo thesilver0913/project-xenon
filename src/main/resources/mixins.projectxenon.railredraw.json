@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8.5-GTNH",
+  "package": "io.github.thesilver0913.xenon.mixins.railredraw",
+  "refmap": "mixins.projectxenon.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [],
+  "client": [
+    "MixinRenderBlockLargeRail_RememberLook",
+    "MixinTileEntityLargeRailBase_RedrawOnChange",
+    "MixinTileEntityLargeRailCore_RedrawOnChange"
+  ],
+  "server": []
+}

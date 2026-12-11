@@ -128,6 +128,13 @@ public enum Feature {
             + "and crash with NoClassDefFoundError), and on old Java 8 (such as 1.8.0_51 from the launcher) run scripts one at a\n"
             + "time while packs load, because that Nashorn can freeze when several threads run scripts."),
 
+    /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
+    RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
+        "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"
+            + "rail center receives data. Skip the request when the rail block would look the same as when the section was\n"
+            + "last built (same ballast block, height and corner heights), and for air blocks. Reduces FPS drops while chunks\n"
+            + "with many rails load. Client only."),
+
     /** 列車からの振り落としを調べるため、乗っている状態がおかしくなった瞬間をログに出す（クライアントだけ、測るだけ） */
     RIDE_WATCH("ride_watch", "mixins.projectxenon.ridewatch.json", true,
         "Investigation: while riding an RTM seat, floor or vehicle, log the moment something goes wrong (the seat has no train\n"

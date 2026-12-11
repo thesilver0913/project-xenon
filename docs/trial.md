@@ -72,11 +72,13 @@ OptiFineのシェーダーパックを入れた状態でも同じ場所を見る
 
 ```
 [profile] chunk updates: rebuilt=… sections (…/s, … ms per frame, max … ms), requests: block=…, light=…, range=…
+[profile]   chunk rebuild cause: block RTM:… <- TileEntity… x…
 [profile]   chunk update source: block RTM:… <- TileEntity… x…
 [profile]   chunk update spot: x y z RTM:… x…
 ```
 
 - `rebuilt`：描画用のデータを作り直した区画（16×16×16）の数と、1フレームあたりの時間
+- `chunk rebuild cause`：実際に作り直しになった区画を、その原因になった頼み（描き終わった区画を、もう一度作り直しの要る状態にした頼み）ごとに数えたもの。多い順に5つ。`(no request: new or moved section)` は、近づいたり動いたりして新しく描く区画
 - `chunk update source`：作り直しを頼んだブロックの種類と、頼んだコード（RTMの装置のクラス、`NetHandlerPlayClient` ならサーバーから届いた変更）。多い順に5つ
 - `chunk update spot`：作り直しを頼まれた回数の多い場所。多い順に5つ
 

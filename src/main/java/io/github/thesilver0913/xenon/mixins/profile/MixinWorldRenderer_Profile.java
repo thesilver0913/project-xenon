@@ -4,6 +4,8 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.entity.EntityLivingBase;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -14,6 +16,18 @@ import io.github.thesilver0913.xenon.profile.ChunkUpdateProfiler;
 @Mixin(WorldRenderer.class)
 public abstract class MixinWorldRenderer_Profile {
 
+    @Shadow
+    public boolean needsUpdate;
+
+    /** 描き終わった状態から作り直しの要る状態に変えた知らせ */
+    @Unique
+    private String xenon$dirtyCause;
+
+    @Inject(method = "markDirty", at = @At("HEAD"), require = 0)
+    private void xenon$dirty(CallbackInfo ci) {
+        if (!needsUpdate) xenon$dirtyCause = ChunkUpdateProfiler.dirtyCause();
+    }
+
     @Inject(method = "updateRenderer", at = @At("HEAD"), require = 0)
     private void xenon$rebuildBegin(EntityLivingBase viewer, CallbackInfo ci) {
         ChunkUpdateProfiler.rebuildBegin();
@@ -21,6 +35,7 @@ public abstract class MixinWorldRenderer_Profile {
 
     @Inject(method = "updateRenderer", at = @At("RETURN"), require = 0)
     private void xenon$rebuildEnd(EntityLivingBase viewer, CallbackInfo ci) {
-        ChunkUpdateProfiler.rebuildEnd();
+        ChunkUpdateProfiler.rebuildEnd(xenon$dirtyCause);
+        xenon$dirtyCause = null;
     }
 }

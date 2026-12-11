@@ -17,6 +17,8 @@ import io.github.thesilver0913.xenon.ProjectXenon;
  * 「このブロックを描き直して」という知らせ（RenderGlobalのmarkBlock…）を、ブロックの種類と、知らせを出したコードごとに数え、
  * 実際に作り直した区画（WorldRendererのupdateRenderer）の数と時間と一緒に、RenderProfilerの報告に足す。
  * 知らせは描画スレッドから来るはずだが、念のためsynchronizedにする（数は1秒に数十回ほどなので負担は小さい）。
+ * あわせて、区画が「描き終わった状態から、作り直しが要る状態」に変わったときの知らせを区画に覚えさせ、作り直しの原因として数える
+ * （同じ区画への2回目からの知らせは、作り直しを増やさないので原因にしない）。
  */
 public final class ChunkUpdateProfiler {
 
@@ -32,6 +34,9 @@ public final class ChunkUpdateProfiler {
     private static final Map<String, int[]> bySource = new HashMap<>();
     private static final Map<Long, int[]> byPosition = new HashMap<>();
     private static final Map<Long, String> positionBlock = new HashMap<>();
+    private static final Map<String, int[]> byCause = new HashMap<>();
+    /** 処理中の知らせ（描画スレッドだけ） */
+    private static String currentKey;
 
     // 作り直し（描画スレッドだけ）
     private static int rebuilds;
@@ -44,6 +49,7 @@ public final class ChunkUpdateProfiler {
     public static void mark(int kind, int x, int y, int z) {
         String block = kind == RANGE ? "(range)" : blockName(x, y, z);
         String key = KIND_NAMES[kind] + " " + block + " <- " + caller();
+        currentKey = key;
         synchronized (ChunkUpdateProfiler.class) {
             kindCounts[kind]++;
             bySource.computeIfAbsent(key, k -> new int[1])[0]++;
@@ -55,14 +61,27 @@ public final class ChunkUpdateProfiler {
         }
     }
 
+    public static void markEnd() {
+        currentKey = null;
+    }
+
+    /** 区画が作り直しの要る状態になった。区画に覚えさせる原因を返す */
+    public static String dirtyCause() {
+        String key = currentKey;
+        return key != null ? key : "(no request: new or moved section)";
+    }
+
     public static void rebuildBegin() {
         rebuildStart = System.nanoTime();
     }
 
-    public static void rebuildEnd() {
+    public static void rebuildEnd(String cause) {
         if (rebuildStart == 0) return;
         long t = System.nanoTime() - rebuildStart;
         rebuildStart = 0;
+        synchronized (ChunkUpdateProfiler.class) {
+            byCause.computeIfAbsent(cause != null ? cause : "(unknown)", k -> new int[1])[0]++;
+        }
         rebuilds++;
         rebuildNanos += t;
         if (t > rebuildMaxNanos) rebuildMaxNanos = t;
@@ -80,6 +99,9 @@ public final class ChunkUpdateProfiler {
                 kindCounts[BLOCK],
                 kindCounts[LIGHT],
                 kindCounts[RANGE]));
+        for (Map.Entry<String, int[]> e : top(byCause)) {
+            ProjectXenon.LOG.info("[profile]   chunk rebuild cause: {} x{}", e.getKey(), e.getValue()[0]);
+        }
         for (Map.Entry<String, int[]> e : top(bySource)) {
             ProjectXenon.LOG.info("[profile]   chunk update source: {} x{}", e.getKey(), e.getValue()[0]);
         }
@@ -100,6 +122,7 @@ public final class ChunkUpdateProfiler {
         bySource.clear();
         byPosition.clear();
         positionBlock.clear();
+        byCause.clear();
         rebuilds = 0;
         rebuildNanos = 0;
         rebuildMaxNanos = 0;
