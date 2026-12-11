@@ -51,7 +51,10 @@ public abstract class MixinParts_TranslucentSkip {
     @Shadow
     public abstract boolean ignoreMatId(PartsRenderer renderer);
 
-    /** 材質ごとの、テクスチャごとの半透明の段用の表示リスト（使えないと分かったテクスチャは Boolean.FALSE） */
+    /**
+     * 材質ごとの、テクスチャごとの半透明の段用の表示リスト（使えないと分かったテクスチャは Boolean.FALSE）。
+     * 添字は 材質×2＋（SwanSongのシェーダーの間に使う、透明度0の画素も数えた表で作ったものなら1）
+     */
     @Unique
     private Map<ResourceLocation, Object>[] xenon$translucentLists;
     /** 材質ごとの「面が三角形で揃っているか」（0：まだ、1：揃っている、2：揃っていない） */
@@ -62,7 +65,11 @@ public abstract class MixinParts_TranslucentSkip {
     private void xenon$renderTranslucentOnly(PartsRenderer renderer, CallbackInfo ci) {
         if (!TranslucentFaces.translucentPass || renderer.currentPass != 1) return;
         ResourceLocation texture = TranslucentFaces.boundTexture;
-        if (texture == null || GLHelper.isCompiling() || ignoreMatId(renderer) || XenonShaders.active()) return;
+        if (texture == null || GLHelper.isCompiling()
+            || ignoreMatId(renderer)
+            || !XenonShaders.translucentSkipAllowed()) return;
+        // SwanSongのシェーダーの間は、透明度0の画素も数える表と、それで作った表示リストを使う
+        boolean strict = XenonShaders.swanSongActive();
         ModelObject modelObj = ((PartsRendererAccessor) renderer).xenon$getModelObject();
         if (!((TranslucentModel) modelObj).xenon$alphaSafe()) return;
         IModelNGT model = modelObj.model;
@@ -73,7 +80,7 @@ public abstract class MixinParts_TranslucentSkip {
         if (matId < 0 || matId >= textures.length || !xenon$isAlphaBlend(textures, matId)) return;
         if (xenon$translucentLists == null) {
             @SuppressWarnings("unchecked")
-            Map<ResourceLocation, Object>[] lists = new Map[textures.length];
+            Map<ResourceLocation, Object>[] lists = new Map[textures.length * 2];
             xenon$translucentLists = lists;
             xenon$triangles = new byte[textures.length];
         }
@@ -81,8 +88,9 @@ public abstract class MixinParts_TranslucentSkip {
             xenon$triangles[matId] = xenon$allTriangles(model, (byte) matId) ? (byte) 1 : 2;
         if (xenon$triangles[matId] != 1) return;
 
-        Map<ResourceLocation, Object> byTexture = xenon$translucentLists[matId];
-        if (byTexture == null) xenon$translucentLists[matId] = byTexture = new HashMap<>(2);
+        int slot = matId * 2 + (strict ? 1 : 0);
+        Map<ResourceLocation, Object> byTexture = xenon$translucentLists[slot];
+        if (byTexture == null) xenon$translucentLists[slot] = byTexture = new HashMap<>(2);
         Object entry = byTexture.get(texture);
         if (entry == Boolean.FALSE) return;
         DisplayList list = (DisplayList) entry;
@@ -94,7 +102,7 @@ public abstract class MixinParts_TranslucentSkip {
                 io.github.thesilver0913.xenon.replay.ScriptReplay.dirty = true;
                 return;
             }
-            TranslucentFaces.Mask mask = TranslucentFaces.mask(texture);
+            TranslucentFaces.Mask mask = TranslucentFaces.mask(texture, strict);
             if (mask == null) {
                 byTexture.put(texture, Boolean.FALSE);
                 return;

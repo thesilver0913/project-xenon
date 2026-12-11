@@ -33,6 +33,7 @@ public final class XenonConfig {
     private final int vehicleRenderDistance;
     /** translucent_skip で、完全に透明な画素だけに触れる面も半透明の段で省くか */
     private final boolean translucentSkipClear;
+    private final boolean translucentSkipShaders;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -90,6 +91,14 @@ public final class XenonConfig {
                 + "which can hide translucent things behind them. Packs with transparent gaps between parts in the texture\n"
                 + "(HC13000 and others) send most of the body to the translucent pass otherwise. false = skip only faces whose\n"
                 + "pixels are all fully opaque (exactly the same picture as without this mod).");
+        this.translucentSkipShaders = cfg.getBoolean(
+            "translucent_skip_shaders",
+            CATEGORY_SETTINGS,
+            false,
+            "translucent_skip: keep working while a SwanSong shader pack is loaded (it still steps aside for OptiFine and\n"
+                + "Angelica shaders). Roughly halves the translucent pass under shaders, but faint white dots can appear on some\n"
+                + "vehicles (roof edges and the like), because the shader pack's redraw in the translucent pass used to hide them.\n"
+                + "Under shaders, fully transparent pixels are always counted, whatever translucent_skip_clear says.");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -125,6 +134,10 @@ public final class XenonConfig {
 
     public boolean translucentSkipClear() {
         return translucentSkipClear;
+    }
+
+    public boolean translucentSkipShaders() {
+        return translucentSkipShaders;
     }
 
     public int memoryWarnPercent() {

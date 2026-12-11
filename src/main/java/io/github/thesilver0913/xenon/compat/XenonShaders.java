@@ -5,6 +5,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.config.XenonConfig;
 import jp.ngt.ngtlib.util.NGTUtilClient;
 
 /**
@@ -19,6 +20,7 @@ import jp.ngt.ngtlib.util.NGTUtilClient;
  * <p>
  * SwanSongは、いま影（太陽から見た奥行き）を描いているか（ShaderStateInfo.shadowPassActive()）も教えてくれる。
  * 車両の間引きは、影を描いている間はSwanSongの影の範囲の判定を使う（{@link #cullingAllowed()}、{@link #shadowPass()}）。
+ * 半透明の段の描き直しを減らす機能は、設定で選んだときだけSwanSongのシェーダーでも働かせる（{@link #translucentSkipAllowed()}）。
  */
 public final class XenonShaders {
 
@@ -61,18 +63,36 @@ public final class XenonShaders {
      * OptiFineとAngelicaのシェーダーでは、影の段で渡される視錐台を確かめていないので止める。
      */
     public static boolean cullingAllowed() {
-        if (NGTUtilClient.usingShader()) return false;
+        if (otherShadersActive()) return false;
+        return !swanSongActive() || swanSongShadowPass != null;
+    }
+
+    /**
+     * 半透明の段の描き直しを減らす機能（translucent_skip）を使ってよいか。
+     * シェーダーを使っていなければよい。SwanSongのシェーダーでは、設定 translucent_skip_shaders が true のときだけよい
+     * （そのときは透明度0の画素も数える判定にする）。シェーダーの下では、半透明の段でシェーダーパックが車体を描き直すことで
+     * 普通の段の細かいざらつきが隠れていたため、省いた面だけ屋根の縁などにうっすら白い点が出る。
+     * OptiFineとAngelicaのシェーダーでは確かめていないので止める。
+     */
+    public static boolean translucentSkipAllowed() {
+        if (otherShadersActive()) return false;
+        return !swanSongActive() || XenonConfig.get()
+            .translucentSkipShaders();
+    }
+
+    /** OptiFine・Angelica・昔のShadersModのシェーダーを使っているか（SwanSongは含めない） */
+    private static boolean otherShadersActive() {
+        if (NGTUtilClient.usingShader()) return true;
         if (!resolved) resolve();
         MethodHandle h = optifinePackLoaded;
         if (h != null) {
             try {
-                if ((boolean) h.invokeExact()) return false;
+                if ((boolean) h.invokeExact()) return true;
             } catch (Throwable t) {
-                return false; // active() が次に呼ばれたときに記録して読まなくなる
+                return true; // active() が次に呼ばれたときに記録して読まなくなる
             }
         }
-        if (irisActive()) return false;
-        return !swanSongActive() || swanSongShadowPass != null;
+        return irisActive();
     }
 
     /**
@@ -92,7 +112,9 @@ public final class XenonShaders {
         }
     }
 
-    private static boolean swanSongActive() {
+    /** SwanSongのシェーダーパックが読み込まれているか */
+    public static boolean swanSongActive() {
+        if (!resolved) resolve();
         MethodHandle h = swanSongLoaded;
         if (h == null) return false;
         try {

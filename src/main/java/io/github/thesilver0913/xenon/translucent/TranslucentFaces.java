@@ -31,6 +31,10 @@ import jp.ngt.ngtlib.renderer.model.TextureCoordinate;
  * テクスチャの部品のすき間を透明にしているパック（HC13000など）では、車体の大半の面のテクスチャ座標の範囲がすき間にかかり、
  * 半透明の段で描き直されていた。JTO（Minecraft 26.x への移植）で同じ判定に変えたところ、4両の前で48→60fpsになった。
  * false のときは透明度0の画素も数え、元の描き方と1画素も変わらないようにする。
+ * <p>
+ * SwanSongのシェーダーを使っている間（設定 translucent_skip_shaders で選んだときだけ働く）は、
+ * 設定にかかわらず透明度0の画素も数える（{@link #mask(ResourceLocation, boolean)} の strict）。
+ * 数えないと、部品のすき間に当たる場所に白い点がはっきり出る（Beddium＋SwanSong＋BSLで確かめた）。
  */
 public final class TranslucentFaces {
 
@@ -42,35 +46,49 @@ public final class TranslucentFaces {
     public static Mask compileFilter;
 
     private static final Map<ResourceLocation, Mask> MASKS = new ConcurrentHashMap<>();
+    /** 設定にかかわらず透明度0の画素も数える表（SwanSongのシェーダーを使っている間） */
+    private static final Map<ResourceLocation, Mask> STRICT_MASKS = new ConcurrentHashMap<>();
     private static final Mask NONE = new Mask(0, 0, 0, null, 1, 0, 0, null);
 
     private TranslucentFaces() {}
 
-    /** テクスチャの透明度の地図。読めなければ null（そのときは省かない） */
-    public static Mask mask(ResourceLocation texture) {
-        Mask m = MASKS.computeIfAbsent(texture, TranslucentFaces::load);
+    /**
+     * テクスチャの透明度の地図。読めなければ null（そのときは省かない）。
+     *
+     * @param strict true なら、設定にかかわらず透明度0の画素も数える
+     */
+    public static Mask mask(ResourceLocation texture, boolean strict) {
+        boolean clear = clearSkipped();
+        Mask m = strict && clear ? STRICT_MASKS.computeIfAbsent(texture, t -> load(t, 0))
+            : MASKS.computeIfAbsent(texture, t -> load(t, clear ? 1 : 0));
         return m == NONE ? null : m;
+    }
+
+    /** 設定で透明度0の画素を数えないか */
+    private static boolean clearSkipped() {
+        return XenonConfig.get()
+            .translucentSkipClear();
     }
 
     /** B5の裏の展開の結果から、まだない表を作っておく（裏のスレッドから呼ばれる） */
     public static void offer(ResourceLocation texture, int w, int h, int[] argb) {
-        if (!MASKS.containsKey(texture)) MASKS.putIfAbsent(texture, build(w, h, argb));
+        if (!MASKS.containsKey(texture)) MASKS.putIfAbsent(texture, build(w, h, argb, clearSkipped() ? 1 : 0));
     }
 
-    private static Mask load(ResourceLocation texture) {
+    private static Mask load(ResourceLocation texture, int minAlpha) {
         try (InputStream in = Minecraft.getMinecraft()
             .getResourceManager()
             .getResource(texture)
             .getInputStream()) {
             byte[] bytes = PngDecoder.readAll(in);
             PngDecoder.Image fast = PngDecoder.decode(bytes);
-            if (fast != null) return build(fast.width, fast.height, fast.argb);
+            if (fast != null) return build(fast.width, fast.height, fast.argb, minAlpha);
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
             if (image == null) return NONE;
             int w = image.getWidth(), h = image.getHeight();
             int[] argb = new int[w * h];
             image.getRGB(0, 0, w, h, argb, 0, w);
-            return build(w, h, argb);
+            return build(w, h, argb, minAlpha);
         } catch (Exception e) {
             ProjectXenon.LOG.debug("[translucent_skip] Could not read texture {}: {}", texture, e.toString());
             return NONE;
@@ -92,9 +110,7 @@ public final class TranslucentFaces {
      * それをマスにまとめた粗い表の累積（半透明の画素がない広い範囲をすぐに見分ける用）の2段にする。
      * 画素ごとに数を持つ表（4バイト）と比べて、大きさは約32分の1。
      */
-    private static Mask build(int w, int h, int[] argb) {
-        int minAlpha = XenonConfig.get()
-            .translucentSkipClear() ? 1 : 0;
+    private static Mask build(int w, int h, int[] argb, int minAlpha) {
         int words = (w + 63) >>> 6;
         long[] bits = new long[words * h];
         int c = cellSize(w, h);
