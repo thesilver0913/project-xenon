@@ -31,6 +31,8 @@ public final class XenonConfig {
     private final int memoryWarnPercent;
     private final int scriptReplayDistance;
     private final int vehicleRenderDistance;
+    /** translucent_skip で、完全に透明な画素だけに触れる面も半透明の段で省くか */
+    private final boolean translucentSkipClear;
 
     private XenonConfig(File file) {
         Configuration cfg = new Configuration(file);
@@ -79,6 +81,15 @@ public final class XenonConfig {
             0,
             4096,
             "vehicle_render_distance: draw vehicles up to this distance (blocks). 0 = Minecraft's own distance (about 140).");
+        this.translucentSkipClear = cfg.getBoolean(
+            "translucent_skip_clear",
+            CATEGORY_SETTINGS,
+            true,
+            "translucent_skip: also skip faces that touch only fully opaque and fully transparent (alpha 0) pixels in the\n"
+                + "translucent pass. Fully transparent pixels draw no color, but RTM's translucent pass lets them write depth,\n"
+                + "which can hide translucent things behind them. Packs with transparent gaps between parts in the texture\n"
+                + "(HC13000 and others) send most of the body to the translucent pass otherwise. false = skip only faces whose\n"
+                + "pixels are all fully opaque (exactly the same picture as without this mod).");
         if (cfg.hasChanged()) {
             cfg.save();
         }
@@ -110,6 +121,10 @@ public final class XenonConfig {
 
     public int vehicleRenderDistance() {
         return vehicleRenderDistance;
+    }
+
+    public boolean translucentSkipClear() {
+        return translucentSkipClear;
     }
 
     public int memoryWarnPercent() {

@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
 
 import io.github.thesilver0913.xenon.ProjectXenon;
+import io.github.thesilver0913.xenon.config.XenonConfig;
 import io.github.thesilver0913.xenon.texture.PngDecoder;
 import jp.ngt.ngtlib.renderer.model.Face;
 import jp.ngt.ngtlib.renderer.model.TextureCoordinate;
@@ -24,7 +25,12 @@ import jp.ngt.ngtlib.renderer.model.TextureCoordinate;
  * だから省いても1画素も変わらない。ここでは、面のテクスチャ座標の範囲（外側に1画素の余裕を持たせた四角）に
  * 透明度255未満の画素が1つでもあるかを調べ、ある面だけを半透明の段用の表示リストに入れる。
  * <p>
- * 透明度0の画素も「255未満」に含める。元の描き方ではその画素もアルファテストを通って奥行きを書くので、省くと変わりうるため。
+ * 設定 translucent_skip_clear が true（既定）のときは、透明度0の画素は数えない（透明度1〜254の画素だけを数える）。
+ * 透明度0の画素は色を変えないが、元の描き方ではアルファテストを通って奥行きを書くので、後ろの半透明の物を隠すことがある。
+ * 省くとその奥行きを書かなくなり、隠れていた物が見えるようになる（画素の色そのものは変わらない）。
+ * テクスチャの部品のすき間を透明にしているパック（HC13000など）では、車体の大半の面のテクスチャ座標の範囲がすき間にかかり、
+ * 半透明の段で描き直されていた。JTO（Minecraft 26.x への移植）で同じ判定に変えたところ、4両の前で48→60fpsになった。
+ * false のときは透明度0の画素も数え、元の描き方と1画素も変わらないようにする。
  */
 public final class TranslucentFaces {
 
@@ -87,6 +93,8 @@ public final class TranslucentFaces {
      * 画素ごとに数を持つ表（4バイト）と比べて、大きさは約32分の1。
      */
     private static Mask build(int w, int h, int[] argb) {
+        int minAlpha = XenonConfig.get()
+            .translucentSkipClear() ? 1 : 0;
         int words = (w + 63) >>> 6;
         long[] bits = new long[words * h];
         int c = cellSize(w, h);
@@ -95,7 +103,8 @@ public final class TranslucentFaces {
         for (int y = 0; y < h; y++) {
             int row = y * words, crow = (y / c) * cw;
             for (int x = 0; x < w; x++) {
-                if ((argb[y * w + x] >>> 24) < 255) {
+                int alpha = argb[y * w + x] >>> 24;
+                if (alpha >= minAlpha && alpha < 255) {
                     bits[row + (x >>> 6)] |= 1L << (x & 63);
                     cell[crow + x / c] = true;
                 }
