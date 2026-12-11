@@ -18,7 +18,7 @@ import jp.ngt.ngtlib.util.NGTUtilClient;
  * 見つからなければ（OptiFine・Angelica・SwanSongがない、場所が違う）、その分は「使っていない」とする。
  * <p>
  * SwanSongは、いま影（太陽から見た奥行き）を描いているか（ShaderStateInfo.shadowPassActive()）も教えてくれる。
- * 車両の間引きは、それを見て影を描いている間だけ止める（{@link #cullingAllowed()}）。
+ * 車両の間引きは、影を描いている間はSwanSongの影の範囲の判定を使う（{@link #cullingAllowed()}、{@link #shadowPass()}）。
  */
 public final class XenonShaders {
 
@@ -56,9 +56,9 @@ public final class XenonShaders {
 
     /**
      * 車両の間引き（視錐台の外の車両を描かない）をしてよいか。
-     * シェーダーを使っていなければよい。SwanSongのシェーダーでは、影を描いている間だけ止める
-     * （カメラの外の車両も影を落とすので、カメラの視錐台で省くと影が消える）。
-     * OptiFineとAngelicaのシェーダーでは、影を描いているかを確かめていないので止める。
+     * シェーダーを使っていなければよい。SwanSongのシェーダーでもよい（影を描いている間は、
+     * {@link #shadowPass()} を見て、SwanSongが渡す影の範囲の判定で省く）。
+     * OptiFineとAngelicaのシェーダーでは、影の段で渡される視錐台を確かめていないので止める。
      */
     public static boolean cullingAllowed() {
         if (NGTUtilClient.usingShader()) return false;
@@ -72,15 +72,23 @@ public final class XenonShaders {
             }
         }
         if (irisActive()) return false;
-        if (!swanSongActive()) return true;
+        return !swanSongActive() || swanSongShadowPass != null;
+    }
+
+    /**
+     * いまSwanSongのシェーダーが影（太陽から見た奥行き）を描いているか。
+     * 読めなければ true（呼ぶ側は、影の段として慎重に扱う）。
+     */
+    public static boolean shadowPass() {
+        if (!swanSongActive()) return false;
         MethodHandle s = swanSongShadowPass;
-        if (s == null) return false;
+        if (s == null) return true;
         try {
-            return !(boolean) s.invokeExact();
+            return (boolean) s.invokeExact();
         } catch (Throwable t) {
             swanSongShadowPass = null;
             ProjectXenon.LOG.warn("[shaders] Could not read SwanSong's shadow pass state; not culling vehicles", t);
-            return false;
+            return true;
         }
     }
 
@@ -158,7 +166,7 @@ public final class XenonShaders {
                     "[shaders] SwanSong has no shadowPassActive(); vehicles are not culled while its shaders are on");
             }
             ProjectXenon.LOG.info(
-                "[shaders] SwanSong found; rendering features step aside while a shader pack is loaded (vehicle culling stays on outside the shadow pass)");
+                "[shaders] SwanSong found; rendering features step aside while a shader pack is loaded (vehicle culling stays on, using SwanSong's shadow bounds in the shadow pass)");
         } catch (ClassNotFoundException | NoClassDefFoundError ignored) {
             // SwanSongがない
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

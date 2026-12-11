@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import net.minecraft.client.renderer.culling.ClippingHelper;
+import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustrum;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -33,7 +34,10 @@ import jp.ngt.rtm.render.ModelObject;
  * 箱の各面には、描画スクリプトの中で部品が動く分（扉・パンタグラフなど）の余裕を足す。
  * 回した箱は、視錐台の6つの面それぞれと「箱の中でいちばん面の内側寄りの点」で比べるので、斜めを向いた長い車両でも箱が膨らまない。
  * 視錐台が分からないとき（世界の描画の外から呼ばれた）、モデルがまだ読み込まれていないときは省かない。
- * シェーダーを使っているときは、{@link XenonShaders#cullingAllowed()} が許す間（SwanSongで影を描いていない間）だけ省く。
+ * シェーダーを使っているときは、{@link XenonShaders#cullingAllowed()} が許すとき（SwanSong）だけ省く。
+ * SwanSongが影を描いている間は、SwanSongが渡す視錐台（影の範囲の判定 ClippingHelperShadow が入ったもの）に
+ * 箱を渡して判定する。この判定は、カメラに映る場所に影を落とすかで見るので、カメラの外でも影が映る車両は描く。
+ * 影の段なのに見慣れない視錐台が来たら（SwanSongの作りが変わったなど）、省かない。
  */
 public final class VehicleCulling {
 
@@ -103,6 +107,8 @@ public final class VehicleCulling {
         float[] box) {
         ICamera cam = camera;
         if (cam == null || box == null || !XenonShaders.cullingAllowed()) return false;
+        boolean shadow = XenonShaders.shadowPass();
+        if (shadow && !isShadowCamera(cam)) return false;
         // 描画と同じ回転 R = Ry(yaw)・Rx(-pitch)・Rz(roll)（GL11.glRotatef を順に掛けたもの）
         double[] m = rotation(yaw, pitch, roll);
         double cx = (box[0] + box[3]) * 0.5, cy = (box[1] + box[4]) * 0.5, cz = (box[2] + box[5]) * 0.5;
@@ -111,7 +117,7 @@ public final class VehicleCulling {
         double wx = relX + RenderManager.renderPosX + m[0] * cx + m[1] * cy + m[2] * cz;
         double wy = relY + RenderManager.renderPosY + m[3] * cx + m[4] * cy + m[5] * cz;
         double wz = relZ + RenderManager.renderPosZ + m[6] * cx + m[7] * cy + m[8] * cz;
-        float[][] planes = cam.getClass() == Frustrum.class ? planes((Frustrum) cam) : null;
+        float[][] planes = !shadow && cam.getClass() == Frustrum.class ? planes((Frustrum) cam) : null;
         if (planes != null) {
             double px = wx - frameX, py = wy - frameY, pz = wz - frameZ;
             for (int i = 0; i < 6; i++) {
@@ -125,7 +131,7 @@ public final class VehicleCulling {
             }
             return false;
         }
-        // 中身を読めない視錐台（ほかのMODのもの）は、回した箱を包む軸に沿った箱で判定する
+        // 中身を読めない視錐台（ほかのMODのもの、影の範囲の判定）は、回した箱を包む軸に沿った箱で判定する
         double hx = ex * Math.abs(m[0]) + ey * Math.abs(m[1]) + ez * Math.abs(m[2]);
         double hy = ex * Math.abs(m[3]) + ey * Math.abs(m[4]) + ez * Math.abs(m[5]);
         double hz = ex * Math.abs(m[6]) + ey * Math.abs(m[7]) + ez * Math.abs(m[8]);
@@ -136,13 +142,33 @@ public final class VehicleCulling {
     /** {@link #planes} が読んだ視錐台の位置 */
     private static double frameX, frameY, frameZ;
 
-    /** Frustrum の視錐台の面（位置からの相対座標で、内側が正）。読めなければ null */
+    /** 影の段で渡された視錐台が、Minecraft標準でない判定（SwanSongの影の範囲の判定）を持つ Frustrum か */
+    private static boolean isShadowCamera(ICamera cam) {
+        if (cam.getClass() != Frustrum.class) return false;
+        ClippingHelper helper = helperOf((Frustrum) cam);
+        return helper != null && helper.getClass() != ClippingHelperImpl.class;
+    }
+
+    private static ClippingHelper helperOf(Frustrum f) {
+        if (!fieldsResolved) resolveFields();
+        if (fieldsFailed) return null;
+        try {
+            return (ClippingHelper) fieldHelper.get(f);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Frustrum の視錐台の面（位置からの相対座標で、内側が正）。読めなければ null。
+     * 面を読むのはMinecraft標準の判定（ClippingHelperImpl）のときだけ。ほかの判定は面を使っていないことがある
+     */
     private static float[][] planes(Frustrum f) {
         if (!fieldsResolved) resolveFields();
         if (fieldsFailed) return null;
         try {
             ClippingHelper helper = (ClippingHelper) fieldHelper.get(f);
-            if (helper == null) return null;
+            if (helper == null || helper.getClass() != ClippingHelperImpl.class) return null;
             frameX = fieldX.getDouble(f);
             frameY = fieldY.getDouble(f);
             frameZ = fieldZ.getDouble(f);
