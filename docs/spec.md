@@ -1168,3 +1168,16 @@ CrossTieとは併用しないと決めたので、これまでCrossTieに任せ�
 - リポジトリをGitHubに置く：`thesilver0913/project-xenon`（パブリック）。手元のフォルダ名は`rtm-xenon`のまま。コミットの作者欄（thesilver0913のメール）とCLAUDE.mdのフォルダの場所は、そのまま公開してよいと決めた
 - pushは、ユーザーに頼まれたときだけ行う
 - 試用版：`0.1.0-pre.1`（gitのタグ。jarの名前とMODの版はタグから付く）。本番のPCで試す手順は[trial.md](trial.md)にまとめた。開発機で確かめられなかったこと（FPS、走る列車と台車、信号機と設置物、シェーダーパック）を見る
+
+## 本番のPCでの最初の試用（2026-12-11）
+
+試用版`0.1.0-pre.1`を本番のPC（Windows 10、RTX 3060 Ti、Java 1.8.0_51、MOD 66個、OptiFineなし）で起動し、サーバーに入って約12分遊んだ。ログはユーザー名などを含むので貼らない。
+
+- 本MODの差し替えはすべて当たり、Java 8u51でも並列読み込みで固まらなかった。`render_guard`・`tick_guard`は出なかった
+- 1回目の起動はMinFoが2つ（1.4.0と1.5.0）入っていたためにForgeが止めた。本MODとは関係ない
+- `USStructure Pack Ver2.5.zip`の信号機26個を`load_guard`が飛ばした。原因はパックの重なり：
+  - `Ver1.2`と`Ver2.5`が両方入っていて、同じパスのモデルファイル（`assets/minecraft/models/*.mqo`など）が27個あり、中身が違う
+  - たとえば`ModelSignal_USSignal_3`は、`Ver2.5`のJSONが材質`mat1`のテクスチャしか書いていないのに、`Ver1.2`のmqoには`mat1`と`mat2`がある。`Ver2.5`のJSONに`Ver1.2`のmqoが組み合わさると、`mat2`のテクスチャがなく`ModelObject.getMaterials`でNullPointerExceptionになる
+  - どちらのファイルが使われるかはパックを並べる順番で決まり、OSのファイルの並びで変わる。開発機（Linux）で本番と同じMODの組み合わせ（`run/hakata`、fixRTMのキャッシュなし）を起動すると、`Ver2.5`が先に並び、失敗は0個だった
+  - 本MODがないと、同じ組み合わせになったときはRTMの読み込みの途中でクラッシュする（`CrashableFutureTask`がクラッシュレポートを出す）
+- 対応はパックの側：`Ver1.2`と`Ver2.5`のどちらか片方にする。`Ver1.2`にだけある設置物のJSONが57個あるので、サーバーのワールドで使っているかを確かめてから決める
