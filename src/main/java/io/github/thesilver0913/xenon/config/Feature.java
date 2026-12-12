@@ -128,6 +128,24 @@ public enum Feature {
             + "and crash with NoClassDefFoundError), and on old Java 8 (such as 1.8.0_51 from the launcher) run scripts one at a\n"
             + "time while packs load, because that Nashorn can freeze when several threads run scripts."),
 
+    /** 編成の車両・台車の所属チャンクのずれを直す（フォークから移した、サーバー） */
+    FIX_FORMATION_CHUNK("fix_formation_chunk", "mixins.projectxenon.fix_formation_chunk.json", true,
+        "Fix: trains and bogies are moved by the leading car, so their chunk was updated only on their own tick. If the world\n"
+            + "was saved in between, the saved chunk did not match the position, and Cauldron-based servers (such as Mohist)\n"
+            + "deleted those vehicles on restart. Update the chunk right after the formation moves. Also accept a saved car\n"
+            + "index beyond the formation length instead of failing. Server side."),
+
+    /** 読み込みのたびに座席が増える不具合を直す（フォークから移した、サーバー） */
+    FIX_SEAT_DUP("fix_seat_dup", "mixins.projectxenon.fix_seat_dup.json", true,
+        "Fix: seats are recreated every time a vehicle loads. Old seats loaded late from the save joined the vehicle as well,\n"
+            + "so seats at the same place grew with every load. Remove a seat that joins after the seats were recreated.\n"
+            + "Server side."),
+
+    /** 編成IDの重なりを直す（フォークから移した、サーバー） */
+    FIX_FORMATION_ID("fix_formation_id", "mixins.projectxenon.fix_formation_id.json", true,
+        "Fix: a new formation got the current time in milliseconds as its ID, so formations made in the same millisecond\n"
+            + "shared an ID and got mixed up after saving. Give each new formation an unused ID. Server side."),
+
     /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
     RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
         "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"

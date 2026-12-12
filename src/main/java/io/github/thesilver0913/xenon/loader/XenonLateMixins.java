@@ -36,7 +36,10 @@ public class XenonLateMixins implements ILateMixinLoader {
         Feature.SIGNAL_REDRAW,
         Feature.LOGIN_PACKET_GUARD,
         Feature.VEHICLE_RENDER_DISTANCE,
-        Feature.FIX_SCRIPT_INIT);
+        Feature.FIX_SCRIPT_INIT,
+        Feature.FIX_FORMATION_CHUNK,
+        Feature.FIX_SEAT_DUP,
+        Feature.FIX_FORMATION_ID);
 
     @Override
     public List<String> getMixinConfigs() {

@@ -19,13 +19,14 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 - 本MODはKaizPatchXの追加MODです。KaizPatchX 1.10.4とUniMixins 0.3.1以降が必要です
 - 本MODはRTMの車両・レール・信号機などの描画を軽くします。地形の描画は変更しません。地形も軽くしたい場合は、AngelicaやBeddiumとの併用をおすすめします
 - Minecraft本体の描画処理の一部（TileEntityとエンティティの描画）にも手を入れています。他の描画系MODとの組み合わせで表示が崩れたときは、設定で該当する機能を切ってください
-- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`）は、本MODの側で自動で止まります
+- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`・`fix_formation_chunk`・`fix_seat_dup`・`fix_formation_id`）は、本MODの側で自動で止まります
 - CrossTieとの併用は想定していません。CrossTieとは片方だけを入れてください。両方が入っていると、本MODは重なる機能を止め、ログに警告を出します
 - Angelica 2.2.52・Hodgepodge 2.8.23・ArchaicFix 0.8.2との併用を試験用の環境で確かめました（車両の見た目が変わらないこと、本MODの機能がすべて働くこと）。Angelicaを入れる場合は、UniMixins 0.1.23以上とGTNHLib 0.11.19以上が要ります。AngelicaとOptiFineは一緒に使えません
 - OptiFine・Angelica・SwanSongのシェーダーパックを使っている間は、描画を変える機能は自動で止まります（SwanSongでは、車両の間引きだけは働きます。影を描くときは、SwanSongの影の範囲の判定で省きます）
 - 一部のパックでは、描画スクリプトの動きが変わることがあります。その場合は除外リストに追加してください
 - 独自の描画（GPUスキニングなど）は、シェーダーパックを使っているときやGPUが対応していないときは自動で従来の描き方に戻ります。そのため環境によって効果が変わります
 - ワールドのデータ形式は変えません。本MODを外しても同じワールドを開けます
+- サーバー側の直し（「サーバーに入れる」と書いた機能）は、サーバーに本MODを入れると効きます。プレイヤーが本MODを入れていなくても、そのサーバーに入れます
 - 不具合を報告するときは、まず本MODを外して再現するか確かめてください。本MOD由来の不具合をKaizPatchXや他のMODの作者に報告しないようお願いします
 - 本MODは非公式です。KaizPatchXやRTMの作者とは関係ありません
 
@@ -54,6 +55,9 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 | `login_packet_guard` | オン | ログイン中（ワールドを受け取る前）に届いたRTMのパケット（音・大型レール・電線）で、接続を切られないようにする。クライアントだけ |
 | `vehicle_render_distance` | オン | 列車などの車両を、`settings` の `vehicle_render_distance`（既定1024ブロック、0でMinecraftと同じ約140ブロック）まで描く。サーバーが送ってくる範囲より遠くは届かない。クライアントだけ |
 | `fix_script_init` | オン | パックを並列で読み込むときに、スクリプトの準備が同時に走ってForgeのクラスの読み込みが壊れ、NoClassDefFoundErrorで落ちることがあるのを直す。古いJava 8（ランチャーに付いてくる1.8.0_51など）では、パックの読み込み中のスクリプトを1本ずつ動かす（同時に動かすと固まることがあるため） |
+| `fix_formation_chunk` | オン | 再起動で列車が消える不具合を直す。列車と台車は先頭車がまとめて動かすので、所属するチャンクが位置に追いつかないまま保存されることがあり、Cauldron系のサーバー（Mohistなど）が読み込みのときに消していた。サーバーに入れる |
+| `fix_seat_dup` | オン | ワールドを読み込むたびに、車両の同じ位置の座席が増えていく不具合を直す。サーバーに入れる |
+| `fix_formation_id` | オン | 同じ瞬間にできた編成のIDが重なり、保存の後で別の編成と混ざる不具合を直す。サーバーに入れる |
 | `rail_redraw` | オン | 大型レールが区画の描き直しを頼むとき（クライアントで初めてレールの中心が見つかったとき、レールの中心がデータを受け取るたび）、そのブロックが前に描いたときと同じ見た目（下のブロック・高さ・4隅の高さ）なら頼まない。空気のブロックにも頼まない。大型レールの多い場所でチャンクが読み込まれるときのFPSの落ち込みを減らす。クライアントだけ |
 | `multipart_light` | オン | ForgeMultipart（ProjectRedなどの土台）の部品のデータを受け取ったとき、部品が入る前に明るさを計算し直して、光る部品の周りの明るさを消しては付け直す無駄を省く。明かりの多い場所で、サーバーに入った直後に何十秒も止まるのを防ぐ。明るさはサーバーから届いたままになる。クライアントだけ。ForgeMultipartがなければ何もしない |
 | `ride_watch` | オン | 列車からの振り落としを調べるための記録。RTMの座席・床・車両に乗っている間に、乗っている状態が乱れた瞬間（座席から列車が見つからない、プレイヤーが座席から離れた、走っている列車が更新されない・位置が届かない、スニークせずに降りた）を、座標と直前のパケットと一緒にログ（`[ride_watch]`）に出し、チャットで1回知らせる。動きは変えない。クライアントだけ |
