@@ -1484,3 +1484,11 @@ SwanSongのシェーダーを使っている間は、`translucent_skip`・`scrip
 | クライアントの起動（872820b） | キャッシュの読み込み、パックのSHA-1の覚え書き、zipの名前一覧の覚え書き、パックのzipを並列に開く、音のzipの名前一覧、mods以下の一覧の使い回し | クライアント |
 | 移し済み | 画面に描く装置の一覧、信号機の描き直し、ログイン中のパケット、車両の描画距離、スクリプトの準備の競合と古いJava（12月11日に移した）、スクリプトの使い回しと読み込みのスレッド数（本MODの`script_cache`・`parallel_load`） | — |
 | 負荷試験用のMOD（src/bench） | 偽のプレイヤー・多数の編成・博多の路線を作る試験の道具。本体には入れず、本MODのリポジトリの試験用として移すかを別に決める | 試験 |
+
+### 1. 負荷試験用のMODを移した（2026-12-12）
+
+フォークの `src/bench`（`rtmloadtest`、17ファイル）を、そのまま `src/bench/java/rtmloadtest` に移した。Nishi0622さんが書いたもので、許可を得てMITで取り込む（LICENSEとREADMEに記載）。
+
+- `addon.gradle` に `bench` のソースセットを足した。本体と同じコンパイルの設定（Jabel）を使う。`./gradlew reobfLoadTestJar` で `build/libs/rtm-loadtest-0.1.jar`（SRG名に戻したもの）ができる。本MODのjarには入らない（中を見て、`rtmloadtest` のクラスが0件であることを確かめた）
+- フォークにしかない切り替え（`VehicleTrackerEntry.nbtToWatcherOnly` など6つ）を参照していたので、本MODの `server/ServerSwitches` を参照するように変えた。今は値を持つだけで、どの機能もまだ読んでいない。以後、サーバー側の機能を移すときに、この値を読むようにする
+- 1.10.4のリリースに対してそのままコンパイルが通った。試験そのもの（専用サーバーで `/rtmlt` を動かす）は、次の不具合の修正を確かめるときに合わせて行う

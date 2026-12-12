@@ -11,3 +11,54 @@ tasks.matching { it.name in xenonRunTasks }.configureEach {
     minHeapSize = "512M"
     maxHeapSize = providers.gradleProperty("xenon.maxHeap").getOrElse("2G")
 }
+
+// 負荷試験用MOD（rtmloadtest）。伯方サーバーの管理者（Nishi0622）が rtm-multithreaded のために書いたもので、
+// 許可を得てMITで取り込んだ（docs/spec.md「管理者のフォークを本MODに一本化する」）。
+// 本MODのjarには入れない。サーバーにだけ入れる別のjarを作る：
+//   ./gradlew reobfLoadTestJar  →  build/libs/rtm-loadtest-0.1.jar
+sourceSets {
+    bench {
+        java {
+            srcDirs = ['src/bench/java']
+        }
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+
+// 本体と同じ書き方（Jabelで新しい文法をJava 8向けに直す）でコンパイルする
+tasks.named("compileBenchJava", JavaCompile).configure {
+    def main = tasks.named("compileJava", JavaCompile).get()
+    options.encoding = "UTF-8"
+    javaCompiler = main.javaCompiler
+    sourceCompatibility = main.sourceCompatibility
+    targetCompatibility = main.targetCompatibility
+    options.release = main.options.release
+    options.compilerArgs = main.options.compilerArgs
+    options.annotationProcessorPath = main.options.annotationProcessorPath
+}
+
+def loadTestJar = tasks.register("loadTestJar", Jar) {
+    from sourceSets.bench.output
+    archiveBaseName = "rtm-loadtest"
+    archiveVersion = "0.1"
+    archiveClassifier = "dev"
+    destinationDirectory = layout.buildDirectory.dir("bench")
+}
+
+tasks.register("reobfLoadTestJar", com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar) {
+    def reobf = tasks.named("reobfJar", com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar).get()
+    inputJar = loadTestJar.flatMap { it.archiveFile }
+    srg = reobf.srg
+    exceptorCfg = reobf.exceptorCfg
+    fieldCsv = reobf.fieldCsv
+    methodCsv = reobf.methodCsv
+    recompMcJar = reobf.recompMcJar
+    extraSrgEntries = reobf.extraSrgEntries
+    extraSrgFiles.from(reobf.extraSrgFiles)
+    mcVersion = reobf.mcVersion
+    referenceClasspath.from(sourceSets.bench.compileClasspath)
+    archiveBaseName = "rtm-loadtest"
+    archiveVersion = "0.1"
+    archiveClassifier = ""
+    destinationDirectory = layout.buildDirectory.dir("libs")
+}

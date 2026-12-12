@@ -84,6 +84,16 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 
 できたjarは `build/libs/` に出ます（`-dev`・`-sources`の付かないものが配布用）。
 
+### 負荷試験用のMOD（rtmloadtest）
+
+サーバー側の改善の効果を測るための、試験用のMODです。偽のプレイヤーや多数の編成を用意して、tickの時間を測ります。本MODのjarには入らず、配布もしません。試験用のサーバーにだけ入れてください。
+
+```bash
+./gradlew reobfLoadTestJar
+```
+
+`build/libs/rtm-loadtest-0.1.jar` ができます。サーバーのコンソールかOPの権限で `/rtmlt` を使います。
+
 ## 問い合わせ
 
 不具合の報告は [GitHubのIssues](https://github.com/thesilver0913/project-xenon/issues) へお願いします。そのほかの問い合わせは、渡瀬裕貴（X: [@yuuki_watase](https://x.com/yuuki_watase)）までお願いします。
@@ -91,6 +101,8 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 ## ライセンス
 
 [MIT](LICENSE)。© 2026 葛城ひなた
+
+伯方サーバーの管理者 Nishi0622 さんのフォーク [rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded) のうち、Nishi0622 さんが書いた部分を、許可を得てMITで取り込んでいます（負荷試験用のMODなど）。
 
 KaizPatchX（LGPLv3）やCrossTie（LGPLv3）などのコードは含んでいません。
 
@@ -128,3 +140,5 @@ Please report bugs on [GitHub Issues](https://github.com/thesilver0913/project-x
 ### License
 
 MIT. © 2026 Katsuragi Hinata
+
+Parts written by Nishi0622 for the fork [rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded) are included under MIT with permission.
