@@ -181,6 +181,28 @@ public enum Feature {
             + "dig into each other or drift apart when the server runs below 20 TPS. While the server is slow, send a little\n"
             + "earlier so whole trains do not seem to stop. Server side."),
 
+    /** 列車のチャンクローダーで、横のチャンクを確保しない（chunk_force_skip がオンのときだけ働く、サーバー） */
+    CHUNK_LOADER_NARROW("chunk_loader_narrow", null, true,
+        "Server: the chunk loader of a train asked for all the chunks around each car, but its ticket keeps only as many\n"
+            + "chunks as the chunk loader setting, so one chunk beside the car (whichever came last) stayed loaded and was read\n"
+            + "on the server thread. Keep the car's own chunk and the chunks it has just passed instead (the same number of\n"
+            + "chunks). Works only with chunk_force_skip. Use rail_preload for the chunks ahead. Server side."),
+
+    /** 草と菌糸の更新で、隣の読み込まれていないチャンクを読み込ませない（サーバー） */
+    BLOCK_TICK_EDGE("block_tick_edge", "mixins.projectxenon.blocktickedge.json", true,
+        "Server: grass and mycelium at the edge of a chunk kept loaded by a chunk loader looked at the chunk beside it when\n"
+            + "spreading, which read that chunk from disk on the server thread. Do not load a chunk for that: the grass sees air\n"
+            + "there and does not spread (later Minecraft versions skip the same update). Nothing changes where the chunks\n"
+            + "around are loaded. Server side."),
+
+    /** チャンクローダーを入れて走る編成の先を、レールに沿って裏で読み込む（サーバー） */
+    RAIL_PRELOAD("rail_preload", "mixins.projectxenon.railpreload.json", true,
+        "Server: trains with the chunk loader on read the chunks ahead of them on the server thread when they get there.\n"
+            + "Follow the rails ahead of each running formation (about 10 seconds ahead) and read those chunks in the\n"
+            + "background (Forge's async chunk loading), then keep them loaded until the train has passed. Only the chunks the\n"
+            + "rails pass through and the chunks of the rail cores are kept, not the chunks beside the track. Chunks that do not\n"
+            + "exist yet are not generated. The tickets are not saved. Server side."),
+
     /** 追跡し直した座席・列車に乗っている本人へ、乗るパケットを送り直す（振り落とし対策、サーバー） */
     RIDE_RESYNC("ride_resync", "mixins.projectxenon.rideresync.json", true,
         "Riders falling off trains: when the server starts tracking a seat or a train again (it is removed and spawned\n"

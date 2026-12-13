@@ -20,7 +20,7 @@ import jp.ngt.rtm.entity.train.util.Formation;
 
 public final class LoadTestCommand extends CommandBase {
 
-    private static final String USAGE = "/rtmlt setup <x> <y> <z> [loops] | players <n> | trains <formations> [cars] [model[,model2,...]] [chunkLoader] | "
+    private static final String USAGE = "/rtmlt setup <x> <y> <z> [loops] [straight] | players <n> | trains <formations> [cars] [model[,model2,...]] [chunkLoader] | "
         + "line <formations> [cars] [model[,model2,...]] [gap] (on the existing track you stand on) | "
         + "hakata [formations] [cars] [models] (Shinkaichi - Chiyoda, both tracks) | "
         + "start [km/h] [riders] | stop | measure [seconds] [label] | status | cleanup";
@@ -77,6 +77,11 @@ public final class LoadTestCommand extends CommandBase {
                 l.oz = parseInt(sender, args[3]);
                 if (args.length >= 5) {
                     l.loops = parseIntBounded(sender, args[4], 1, 12);
+                }
+                if (args.length >= 6) {
+                    // 直線の長さ (64の倍数に切り下げ)。長い線路でチャンクの読み込みを試すとき
+                    l.straight = parseIntBounded(sender, args[5], Layout.SEGMENT, 16384) / Layout.SEGMENT
+                        * Layout.SEGMENT;
                 }
                 String existing = Tracks.findExisting(world, l);
                 if (existing != null) {

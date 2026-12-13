@@ -16,6 +16,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import io.github.thesilver0913.xenon.server.ChunkForcing;
 import jp.ngt.rtm.entity.train.EntityTrainBase;
+import jp.ngt.rtm.entity.train.util.TrainState.TrainStateType;
 
 /**
  * 列車のチャンクローダーで、毎tickの強制読み込みを結果が変わらないときは呼ばない（{@link ChunkForcing}）。
@@ -44,6 +45,8 @@ public abstract class MixinEntityTrainBase_ChunkForce {
             value = "INVOKE",
             target = "Lnet/minecraftforge/common/ForgeChunkManager;forceChunk(Lnet/minecraftforge/common/ForgeChunkManager$Ticket;Lnet/minecraft/world/ChunkCoordIntPair;)V"))
     private void xenon$forceIfChanged(Ticket t, ChunkCoordIntPair myChunk, Operation<Void> original) {
-        ChunkForcing.force(t, this.loadedChunks, myChunk);
+        EntityTrainBase self = (EntityTrainBase) (Object) this;
+        int r = self.getTrainStateData(TrainStateType.State_ChunkLoader.id);
+        ChunkForcing.forceTrain(t, this.loadedChunks, myChunk, r);
     }
 }

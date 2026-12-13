@@ -27,6 +27,30 @@ public class ProjectXenon {
     public static final String NAME = "Project Xenon";
     public static final Logger LOG = LogManager.getLogger("ProjectXenon");
 
+    @Mod.Instance(MODID)
+    public static ProjectXenon instance;
+
+    @Mod.EventHandler
+    public void init(cpw.mods.fml.common.event.FMLInitializationEvent event) {
+        if (XenonLateMixins.isQueued(Feature.RAIL_PRELOAD)) {
+            net.minecraftforge.common.ForgeChunkManager
+                .setForcedChunkLoadingCallback(this, io.github.thesilver0913.xenon.server.RailPreload.INSTANCE);
+            FMLCommonHandler.instance()
+                .bus()
+                .register(io.github.thesilver0913.xenon.server.RailPreload.INSTANCE);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS
+                .register(io.github.thesilver0913.xenon.server.RailPreload.INSTANCE);
+        }
+    }
+
+    @Mod.EventHandler
+    public void serverStopping(cpw.mods.fml.common.event.FMLServerStoppingEvent event) {
+        if (XenonLateMixins.isQueued(Feature.RAIL_PRELOAD)) {
+            // 先読みのチケットを保存させない
+            io.github.thesilver0913.xenon.server.RailPreload.INSTANCE.releaseAll();
+        }
+    }
+
     @Mod.EventHandler
     public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
         if (XenonLateMixins.isQueued(Feature.TICK_PROFILE)) {
