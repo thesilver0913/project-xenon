@@ -168,6 +168,19 @@ public enum Feature {
             + "skip Minecraft's water, lava, fire and portal checks (they scanned the blocks in their box every tick), and look\n"
             + "for a missing parent vehicle once a second after the first 2 seconds. Server side."),
 
+    /** 車両の位置パケットを、追跡している人にだけ、変わったときだけ送る（フォークから移した、サーバー） */
+    VEHICLE_PACKETS("vehicle_packets", "mixins.projectxenon.vehiclepacket.json", true,
+        "Server load and network: send train and bogie position packets only to players tracking the vehicle (instead of\n"
+            + "everyone on the server) and only when the position changed (at least every 100 ticks). Check whether players come\n"
+            + "into range only after the vehicle moved 4 blocks. Seats attached to a vehicle send no position packets (the client\n"
+            + "places them from the vehicle). Server side."),
+
+    /** 同じ編成の車両・台車の位置を同じtickに送る（フォークから移した、サーバー） */
+    FORMATION_SEND_ALIGN("formation_send_align", "mixins.projectxenon.sendalign.json", true,
+        "Looks: send the positions of all cars and bogies of a formation in the same tick, so coupled cars no longer seem to\n"
+            + "dig into each other or drift apart when the server runs below 20 TPS. While the server is slow, send a little\n"
+            + "earlier so whole trains do not seem to stop. Server side."),
+
     /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
     RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
         "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"

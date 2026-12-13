@@ -35,7 +35,7 @@ public abstract class MixinEntityVehiclePart_Tick extends Entity {
     public boolean needsUpdatePos;
 
     @Shadow
-    private boolean isIndependent;
+    protected boolean isIndependent;
 
     @Shadow
     private EntityVehicleBase parent;

@@ -19,7 +19,7 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 - 本MODはKaizPatchXの追加MODです。KaizPatchX 1.10.4とUniMixins 0.3.1以降が必要です
 - 本MODはRTMの車両・レール・信号機などの描画を軽くします。地形の描画は変更しません。地形も軽くしたい場合は、AngelicaやBeddiumとの併用をおすすめします
 - Minecraft本体の描画処理の一部（TileEntityとエンティティの描画）にも手を入れています。他の描画系MODとの組み合わせで表示が崩れたときは、設定で該当する機能を切ってください
-- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`・`fix_formation_chunk`・`fix_seat_dup`・`fix_formation_id`・`chunk_force_skip`・`rail_base_no_tick`・`script_missing_once`・`vehicle_part_tick`）は、本MODの側で自動で止まります
+- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`・`fix_formation_chunk`・`fix_seat_dup`・`fix_formation_id`・`chunk_force_skip`・`rail_base_no_tick`・`script_missing_once`・`vehicle_part_tick`・`vehicle_packets`・`formation_send_align`）は、本MODの側で自動で止まります
 - CrossTieとの併用は想定していません。CrossTieとは片方だけを入れてください。両方が入っていると、本MODは重なる機能を止め、ログに警告を出します
 - Angelica 2.2.52・Hodgepodge 2.8.23・ArchaicFix 0.8.2との併用を試験用の環境で確かめました（車両の見た目が変わらないこと、本MODの機能がすべて働くこと）。Angelicaを入れる場合は、UniMixins 0.1.23以上とGTNHLib 0.11.19以上が要ります。AngelicaとOptiFineは一緒に使えません
 - OptiFine・Angelica・SwanSongのシェーダーパックを使っている間は、描画を変える機能は自動で止まります（SwanSongでは、車両の間引きだけは働きます。影を描くときは、SwanSongの影の範囲の判定で省きます）
@@ -62,6 +62,8 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 | `rail_base_no_tick` | オン | 大型レールの中心以外のブロックを、サーバーのtickの巡回から外す（サーバーでは何もしていなかった）。サーバーに入れる |
 | `script_missing_once` | オン | パックのスクリプトに無い関数をRTMが毎tick呼ぶとき、例外をログに出し続けていたのを、1回だけにする |
 | `vehicle_part_tick` | オン | 座席など車両に付いた部品の毎tickの処理を減らす（車両が止まっている間は位置を計算しない、水・溶岩などの判定をしない、親の車両が見つからないときは1秒に1回だけ探す）。サーバーに入れる |
+| `vehicle_packets` | オン | 列車と台車の位置パケットを、サーバーの全員ではなく、その車両が見えている人にだけ、位置が変わったときだけ送る（100tickに1回は送る）。車両に付いている座席の位置は送らない（プレイヤーの側で車両から計算している）。サーバーに入れる |
+| `formation_send_align` | オン | 同じ編成の車両と台車の位置を同じtickに送る。サーバーが20TPSを切ったとき、連結面がめり込んだり離れたりして見えるのを防ぐ。サーバーが遅れている間は早めに送り、編成ごと止まって見えないようにする。サーバーに入れる |
 | `rail_redraw` | オン | 大型レールが区画の描き直しを頼むとき（クライアントで初めてレールの中心が見つかったとき、レールの中心がデータを受け取るたび）、そのブロックが前に描いたときと同じ見た目（下のブロック・高さ・4隅の高さ）なら頼まない。空気のブロックにも頼まない。大型レールの多い場所でチャンクが読み込まれるときのFPSの落ち込みを減らす。クライアントだけ |
 | `multipart_light` | オン | ForgeMultipart（ProjectRedなどの土台）の部品のデータを受け取ったとき、部品が入る前に明るさを計算し直して、光る部品の周りの明るさを消しては付け直す無駄を省く。明かりの多い場所で、サーバーに入った直後に何十秒も止まるのを防ぐ。明るさはサーバーから届いたままになる。クライアントだけ。ForgeMultipartがなければ何もしない |
 | `ride_watch` | オン | 列車からの振り落としを調べるための記録。RTMの座席・床・車両に乗っている間に、乗っている状態が乱れた瞬間（座席から列車が見つからない、プレイヤーが座席から離れた、走っている列車が更新されない・位置が届かない、スニークせずに降りた）を、座標と直前のパケットと一緒にログ（`[ride_watch]`）に出し、チャットで1回知らせる。動きは変えない。クライアントだけ |

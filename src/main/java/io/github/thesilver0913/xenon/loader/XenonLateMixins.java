@@ -43,7 +43,9 @@ public class XenonLateMixins implements ILateMixinLoader {
         Feature.CHUNK_FORCE_SKIP,
         Feature.RAIL_BASE_NO_TICK,
         Feature.SCRIPT_MISSING_ONCE,
-        Feature.VEHICLE_PART_TICK);
+        Feature.VEHICLE_PART_TICK,
+        Feature.VEHICLE_PACKETS,
+        Feature.FORMATION_SEND_ALIGN);
 
     @Override
     public List<String> getMixinConfigs() {
