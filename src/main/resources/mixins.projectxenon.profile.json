@@ -17,6 +17,7 @@
     "MixinCachedPolygonModel_Profile",
     "MixinRenderVehicleBase_Profile",
     "MixinPartsRendererRender_Profile",
+    "MixinParts_Profile",
     "MixinRenderLargeRail_Profile",
     "MixinModelObject_Profile",
     "MixinCachedModelUtil_Profile",

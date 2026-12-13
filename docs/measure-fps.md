@@ -82,3 +82,21 @@
 ## 半透明の段の時間（2026-12-10に追加）
 
 `vehicles=` の行に、車両の描画時間を通常の段（`normal pass`）と半透明の段（`translucent pass`）に分けて出すようにした。B4（半透明の段で不透明な面を省く）を入れる前と後で、この2つを比べる。ここに出るのはCPUの時間で、GPUの時間（画素を塗る時間）は入らない。GPUのほうが重いときは、`fps`の変化で見る。
+
+## 描画命令の数とGPUの時間（2026-12-13に追加、B2を決めるため）
+
+10秒ごとに、次の行も出るようにした。
+
+```
+[profile] rtm draws per frame: model types=…, part draws=… (list calls …, … ms cpu), replays=… (part draws inside …), vehicle gpu=… ms (… measured, … skipped)
+```
+
+| 項目 | 意味 |
+| --- | --- |
+| `model types` | 1フレームに描いた形式（描画スクリプトの種類）の数。台車の形式も入る |
+| `part draws` | 部品を描いた回数（`Parts.render`）。形式ごとにまとめて描けたときに、どこまで減らせるかの目安になる |
+| `list calls`・`ms cpu` | 部品の表示リストを呼んだ回数と、その呼び出しにかかったCPUの時間（ドライバーの手間） |
+| `replays`・`part draws inside` | `script_replay`の記録を再生した回数と、その記録に入っている部品の描画の数。再生した分は`part draws`に入らないので、足したものが実際の部品の描画の数 |
+| `vehicle gpu` | 車両の描画にGPUがかけた時間（1フレームあたり）。GPUが対応していなければ`unsupported` |
+
+B2（同じ形式の車両をまとめて描く）が効くのは、`ms cpu`か`vehicle gpu`が1フレームの時間（`avg`）の大きな割合を占めるときだけ。どちらも小さければ、B2を作っても速くならない。シェーダーを切った状態と、いつものシェーダーパックの状態の両方で測ってほしい。

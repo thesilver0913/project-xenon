@@ -21,6 +21,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import io.github.thesilver0913.xenon.ProjectXenon;
 import io.github.thesilver0913.xenon.compat.XenonShaders;
+import io.github.thesilver0913.xenon.profile.RenderProfiler;
 import jp.ngt.ngtlib.renderer.GLHelper;
 
 /**
@@ -61,6 +62,8 @@ public final class ScriptReplay {
         boolean valid;
         boolean needNormal;
         int seen;
+        /** 記録に入っている部品の描画の数（profile の計測用。profile が切れていれば0） */
+        int parts;
         Object renderer;
     }
 
@@ -136,6 +139,7 @@ public final class ScriptReplay {
         }
         if (!st.refresh && e.valid) {
             GL11.glCallList(e.list);
+            RenderProfiler.replay(e.parts);
             return;
         }
         if (interval(key) == 0 || e.seen < 1 || e.needNormal) {
@@ -155,6 +159,7 @@ public final class ScriptReplay {
         recording = true;
         dirty = false;
         boolean ok = false;
+        int partsBefore = RenderProfiler.partDraws;
         GL11.glNewList(e.list, GL11.GL_COMPILE);
         try {
             original.call(func, args);
@@ -172,6 +177,7 @@ public final class ScriptReplay {
             return;
         }
         e.valid = true;
+        e.parts = RenderProfiler.partDraws - partsBefore;
         GL11.glCallList(e.list);
     }
 
