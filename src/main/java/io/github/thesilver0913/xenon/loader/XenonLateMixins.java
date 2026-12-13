@@ -46,8 +46,7 @@ public class XenonLateMixins implements ILateMixinLoader {
         Feature.VEHICLE_PART_TICK,
         Feature.VEHICLE_PACKETS,
         Feature.FORMATION_SEND_ALIGN,
-        Feature.BOGIE_SEARCH,
-        Feature.RIDE_RESYNC);
+        Feature.BOGIE_SEARCH);
 
     @Override
     public List<String> getMixinConfigs() {
