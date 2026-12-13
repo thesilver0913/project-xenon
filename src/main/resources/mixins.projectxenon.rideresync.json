@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8.5-GTNH",
+  "package": "io.github.thesilver0913.xenon.mixins.rideresync",
+  "refmap": "mixins.projectxenon.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "MixinEntityTrackerEntry_RideResync",
+    "MixinVehicleTrackerEntry_RideResync"
+  ],
+  "client": [],
+  "server": []
+}

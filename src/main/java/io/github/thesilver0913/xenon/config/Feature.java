@@ -181,6 +181,12 @@ public enum Feature {
             + "dig into each other or drift apart when the server runs below 20 TPS. While the server is slow, send a little\n"
             + "earlier so whole trains do not seem to stop. Server side."),
 
+    /** 追跡し直した座席・列車に乗っている本人へ、乗るパケットを送り直す（振り落とし対策、サーバー） */
+    RIDE_RESYNC("ride_resync", "mixins.projectxenon.rideresync.json", true,
+        "Riders falling off trains: when the server starts tracking a seat or a train again (it is removed and spawned\n"
+            + "again on the client), the rider's own client was never told that it is still riding the new entity, and showed\n"
+            + "the rider left behind until sneaking. Send the rider the attach packet again after the spawn. Server side."),
+
     /** 後ろの台車のレール上の位置探しを、同じ答えのまま速くする（フォークから移した、サーバー） */
     BOGIE_SEARCH("bogie_search", "mixins.projectxenon.bogiesearch.json", true,
         "Server load: each rear bogie looked at every rail point within reach (about 970 points at 80 km/h) to find the one\n"
