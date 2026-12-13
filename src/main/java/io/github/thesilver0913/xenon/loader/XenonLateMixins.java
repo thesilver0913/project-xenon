@@ -99,6 +99,12 @@ public class XenonLateMixins implements ILateMixinLoader {
                 feature.key);
             return false;
         }
+        if (feature == Feature.LIGHT_SKIP && isCrossTiePresent()) {
+            ProjectXenon.LOG.info(
+                "Feature '{}' is skipped because CrossTie replaces the same part (NGTRenderHelper.renderCustomModelEveryParts)",
+                feature.key);
+            return false;
+        }
         if (feature == Feature.TRANSLUCENT_SKIP && isCrossTiePresent()) {
             ProjectXenon.LOG.info(
                 "Feature '{}' is skipped because CrossTie replaces the same part (NGTRenderHelper.renderCustomModelEveryParts)",

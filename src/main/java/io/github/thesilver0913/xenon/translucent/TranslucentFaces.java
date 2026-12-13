@@ -48,6 +48,8 @@ public final class TranslucentFaces {
     private static final Map<ResourceLocation, Mask> MASKS = new ConcurrentHashMap<>();
     /** 設定にかかわらず透明度0の画素も数える表（SwanSongのシェーダーを使っている間） */
     private static final Map<ResourceLocation, Mask> STRICT_MASKS = new ConcurrentHashMap<>();
+    /** B3（light_skip）：透明度が0より大きい画素を数える表 */
+    private static final Map<ResourceLocation, Mask> LIGHT_MASKS = new ConcurrentHashMap<>();
     private static final Mask NONE = new Mask(0, 0, 0, null, 1, 0, 0, null);
 
     private TranslucentFaces() {}
@@ -64,6 +66,15 @@ public final class TranslucentFaces {
         return m == NONE ? null : m;
     }
 
+    /**
+     * B3（light_skip）：発光用のテクスチャの「透明度が0より大きい画素」の地図。読めなければ null（そのときは省かない）。
+     * 発光の段では、透明度0の画素はアルファテストで捨てられ、色も奥行きも書かない。
+     */
+    public static Mask lightMask(ResourceLocation texture) {
+        Mask m = LIGHT_MASKS.computeIfAbsent(texture, t -> load(t, 1, 255));
+        return m == NONE ? null : m;
+    }
+
     /** 設定で透明度0の画素を数えないか */
     private static boolean clearSkipped() {
         return XenonConfig.get()
@@ -72,23 +83,28 @@ public final class TranslucentFaces {
 
     /** B5の裏の展開の結果から、まだない表を作っておく（裏のスレッドから呼ばれる） */
     public static void offer(ResourceLocation texture, int w, int h, int[] argb) {
-        if (!MASKS.containsKey(texture)) MASKS.putIfAbsent(texture, build(w, h, argb, clearSkipped() ? 1 : 0));
+        if (!MASKS.containsKey(texture)) MASKS.putIfAbsent(texture, build(w, h, argb, clearSkipped() ? 1 : 0, 254));
     }
 
     private static Mask load(ResourceLocation texture, int minAlpha) {
+        return load(texture, minAlpha, 254);
+    }
+
+    /** 透明度が minAlpha 以上 maxAlpha 以下の画素を数える表を読む */
+    private static Mask load(ResourceLocation texture, int minAlpha, int maxAlpha) {
         try (InputStream in = Minecraft.getMinecraft()
             .getResourceManager()
             .getResource(texture)
             .getInputStream()) {
             byte[] bytes = PngDecoder.readAll(in);
             PngDecoder.Image fast = PngDecoder.decode(bytes);
-            if (fast != null) return build(fast.width, fast.height, fast.argb, minAlpha);
+            if (fast != null) return build(fast.width, fast.height, fast.argb, minAlpha, maxAlpha);
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
             if (image == null) return NONE;
             int w = image.getWidth(), h = image.getHeight();
             int[] argb = new int[w * h];
             image.getRGB(0, 0, w, h, argb, 0, w);
-            return build(w, h, argb, minAlpha);
+            return build(w, h, argb, minAlpha, maxAlpha);
         } catch (Exception e) {
             ProjectXenon.LOG.debug("[translucent_skip] Could not read texture {}: {}", texture, e.toString());
             return NONE;
@@ -110,7 +126,7 @@ public final class TranslucentFaces {
      * それをマスにまとめた粗い表の累積（半透明の画素がない広い範囲をすぐに見分ける用）の2段にする。
      * 画素ごとに数を持つ表（4バイト）と比べて、大きさは約32分の1。
      */
-    private static Mask build(int w, int h, int[] argb, int minAlpha) {
+    private static Mask build(int w, int h, int[] argb, int minAlpha, int maxAlpha) {
         int words = (w + 63) >>> 6;
         long[] bits = new long[words * h];
         int c = cellSize(w, h);
@@ -120,7 +136,7 @@ public final class TranslucentFaces {
             int row = y * words, crow = (y / c) * cw;
             for (int x = 0; x < w; x++) {
                 int alpha = argb[y * w + x] >>> 24;
-                if (alpha >= minAlpha && alpha < 255) {
+                if (alpha >= minAlpha && alpha <= maxAlpha) {
                     bits[row + (x >>> 6)] |= 1L << (x & 63);
                     cell[crow + x / c] = true;
                 }

@@ -64,6 +64,11 @@ public enum Feature {
             + "Faces that touch only opaque texels draw nothing in that pass, so the picture is unchanged.\n"
             + "Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
 
+    LIGHT_SKIP("light_skip", "mixins.projectxenon.lightskip.json", true,
+        "B3: in the light pass of RTM vehicles (lamps and lit windows, drawn up to three times), draw only the faces that\n"
+            + "touch visible texels of the light texture. Faces over fully transparent texels draw nothing in that pass,\n"
+            + "so the picture is unchanged. Turned off while a shader pack is in use. Skipped automatically when CrossTie is installed."),
+
     SCRIPT_REPLAY("script_replay", "mixins.projectxenon.replay.json", true,
         "B1: for RTM vehicles farther than settings.script_replay_distance, run the render script only every 40 ms\n"
             + "(farther than twice the distance: every 66 ms) and replay the recorded drawing in between.\n"
