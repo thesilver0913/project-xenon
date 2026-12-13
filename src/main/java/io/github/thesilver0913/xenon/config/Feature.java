@@ -181,6 +181,13 @@ public enum Feature {
             + "dig into each other or drift apart when the server runs below 20 TPS. While the server is slow, send a little\n"
             + "earlier so whole trains do not seem to stop. Server side."),
 
+    /** 後ろの台車のレール上の位置探しを、同じ答えのまま速くする（フォークから移した、サーバー） */
+    BOGIE_SEARCH("bogie_search", "mixins.projectxenon.bogiesearch.json", true,
+        "Server load: each rear bogie looked at every rail point within reach (about 970 points at 80 km/h) to find the one\n"
+            + "at the car length from the bogie in front. Skip the points that cannot be closer, using the largest gap between\n"
+            + "neighbouring points of each rail (measured once). Always picks the same point as before. A bogie without its\n"
+            + "train looks for it once a second after the first 2 seconds. Server side."),
+
     /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
     RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
         "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"
