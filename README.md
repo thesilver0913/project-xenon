@@ -19,7 +19,7 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 - 本MODはKaizPatchXの追加MODです。KaizPatchX 1.10.4とUniMixins 0.3.1以降が必要です
 - 本MODはRTMの車両・レール・信号機などの描画を軽くします。地形の描画は変更しません。地形も軽くしたい場合は、AngelicaやBeddiumとの併用をおすすめします
 - Minecraft本体の描画処理の一部（TileEntityとエンティティの描画）にも手を入れています。他の描画系MODとの組み合わせで表示が崩れたときは、設定で該当する機能を切ってください
-- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`・`fix_formation_chunk`・`fix_seat_dup`・`fix_formation_id`・`chunk_force_skip`・`rail_base_no_tick`・`script_missing_once`・`vehicle_part_tick`・`vehicle_packets`・`formation_send_align`・`bogie_search`・`ride_resync`・`rail_preload`・`chunk_loader_narrow`・`block_tick_edge`）は、本MODの側で自動で止まります
+- 伯方サーバーの管理者が作ったKaizPatchXの軽量化フォーク（[rtm-multithreaded](https://github.com/Nishi0622/rtm-multithreaded)）と一緒に入れると、フォークが本体の中で行っている機能（`script_cache`・`parallel_load`・`fast_te_list`・`signal_redraw`・`login_packet_guard`・`vehicle_render_distance`・`fix_script_init`・`fix_formation_chunk`・`fix_seat_dup`・`fix_formation_id`・`chunk_force_skip`・`rail_base_no_tick`・`te_no_tick`・`signal_notify`・`datamap_skip_same`・`protection_login_self`・`tracking_mask`・`train_nbt_watcher`・`fix_rail_section_order`・`pack_digest_cache`・`file_listing_cache`・`archive_index`・`sound_zip_index`・`script_missing_once`・`vehicle_part_tick`・`vehicle_packets`・`formation_send_align`・`bogie_search`）は、本MODの側で自動で止まります
 - CrossTieとの併用は想定していません。CrossTieとは片方だけを入れてください。両方が入っていると、本MODは重なる機能を止め、ログに警告を出します
 - Angelica 2.2.52・Hodgepodge 2.8.23・ArchaicFix 0.8.2との併用を試験用の環境で確かめました（車両の見た目が変わらないこと、本MODの機能がすべて働くこと）。Angelicaを入れる場合は、UniMixins 0.1.23以上とGTNHLib 0.11.19以上が要ります。AngelicaとOptiFineは一緒に使えません
 - OptiFine・Angelica・SwanSongのシェーダーパックを使っている間は、描画を変える機能は自動で止まります（SwanSongでは、車両の間引きだけは働きます。影を描くときは、SwanSongの影の範囲の判定で省きます）
@@ -69,6 +69,17 @@ Minecraft 1.7.10のRTM（[KaizPatchX](https://github.com/Kai-Z-JP/KaizPatchX)）
 | `rail_preload` | オン | チャンクローダーを入れて走る編成の約10秒先までを、レールに沿って裏で読み込み、通り過ぎるまで確保する。レールが通るチャンクとレールの中心のチャンクだけで、横には広げない。まだ作られていないチャンクは作らない。確保は保存しない。サーバーに入れる |
 | `chunk_loader_narrow` | オン | 列車のチャンクローダーが確保するのを、1両ごとに自分のチャンクと通ってきたチャンク（合わせて設定の数まで）にする。元は周りのチャンクのどれかが確保され、サーバーを開き直したあとは1両ごとに周り25個が確保されたままになっていた。`chunk_force_skip` がオンのときだけ働く。サーバーに入れる |
 | `block_tick_edge` | オン | 確保されたチャンクの端の草や菌糸が、広がる先を調べるために隣のチャンクを読み込むのをやめる（草はそこへは広がらない）。周りが読み込まれている所では変わらない。サーバーに入れる |
+| `te_no_tick` | オン | 何もしない装置（効果のブロック、モデル名の入った電柱）を、毎tick更新する一覧に入れない。サーバーに入れる |
+| `signal_notify` | オン | 信号機の強さを、毎tickの処理で前に知らせた強さと違うときだけ知らせる（Signal Controllerなどが1tickに2回書いても、変わらなければ送らない）。サーバーに入れる |
+| `datamap_skip_same` | オン | DataMapに同じ値を書き直したときは送り直さない。プレイヤーの側からは、サーバーにある値と同じなら送らず、同じ値は1秒に1回まで |
+| `protection_login_self` | オン | ログインしたときの保護データを、ログインした人にだけ送る（元は接続している全員へ送り直していた）。サーバーに入れる |
+| `tracking_mask` | オン | 車両を追跡しているかを、まず64ビットの目印で確かめ、一覧を引く回数を減らす。サーバーに入れる |
+| `train_nbt_watcher` | オン | 列車のデータを、列車を見え始めた人にだけ送る（10tick後と40tick後に送り直す）。サーバーに入れる |
+| `fix_rail_section_order` | オン | チャンクにまたがるレールを置くとき、区間の中心を先に置く（元は位置によって、置いたレールがまとめて消えた）。サーバーに入れる |
+| `pack_digest_cache` | オン | パックのzipとjarのSHA-1を、大きさと更新時刻が同じなら計算し直さない（`fixrtm-cache/xenon-pack-digests.txt`） |
+| `file_listing_cache` | オン | mods以下のファイルとzipの中身の一覧を、起動の間使い回す（元はパックの種類ごとに7回たどり直していた） |
+| `archive_index` | オン | パックのzipの中のファイルを、zipごとの名前の表から引く（選ぶファイルは同じ） |
+| `sound_zip_index` | オン | 音のzipの中のファイルを、zipごとに覚えた並びから引く（選ぶファイルは同じ）。プレイヤーの側だけ |
 | `rail_redraw` | オン | 大型レールが区画の描き直しを頼むとき（クライアントで初めてレールの中心が見つかったとき、レールの中心がデータを受け取るたび）、そのブロックが前に描いたときと同じ見た目（下のブロック・高さ・4隅の高さ）なら頼まない。空気のブロックにも頼まない。大型レールの多い場所でチャンクが読み込まれるときのFPSの落ち込みを減らす。クライアントだけ |
 | `multipart_light` | オン | ForgeMultipart（ProjectRedなどの土台）の部品のデータを受け取ったとき、部品が入る前に明るさを計算し直して、光る部品の周りの明るさを消しては付け直す無駄を省く。明かりの多い場所で、サーバーに入った直後に何十秒も止まるのを防ぐ。明るさはサーバーから届いたままになる。クライアントだけ。ForgeMultipartがなければ何もしない |
 | `ride_watch` | オン | 列車からの振り落としを調べるための記録。RTMの座席・床・車両に乗っている間に、乗っている状態が乱れた瞬間（座席から列車が見つからない、プレイヤーが座席から離れた、走っている列車が更新されない・位置が届かない、スニークせずに降りた）を、座標と直前のパケットと一緒にログ（`[ride_watch]`）に出し、チャットで1回知らせる。動きは変えない。クライアントだけ |

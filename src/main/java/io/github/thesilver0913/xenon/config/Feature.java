@@ -181,6 +181,64 @@ public enum Feature {
             + "dig into each other or drift apart when the server runs below 20 TPS. While the server is slow, send a little\n"
             + "earlier so whole trains do not seem to stop. Server side."),
 
+    /** 何もしない装置（効果のブロック、モデル名の入った電柱）をtickの巡回から外す（フォークから移した、サーバー） */
+    TE_NO_TICK("te_no_tick", "mixins.projectxenon.tenotick.json", true,
+        "Server load: effect blocks never do anything in their tick, and line poles only fill in a missing model name. Take\n"
+            + "them out of the tick list (poles only once they have a model name). Server side."),
+
+    /** 信号機の強さを、毎tickの処理で前と違うときだけ知らせる（フォークから移した、サーバー） */
+    SIGNAL_NOTIFY("signal_notify", "mixins.projectxenon.signalnotify.json", true,
+        "Server load and network: a signal sent its whole data to everyone watching every time its level was written, and\n"
+            + "signal controllers write it twice a tick. Send it once in the signal's tick, only when the level changed. Server side."),
+
+    /** DataMapに同じ値を書き直したときは送り直さない（フォークから移した） */
+    DATAMAP_SKIP_SAME("datamap_skip_same", "mixins.projectxenon.datamap.json", true,
+        "Network: when a script writes the same value to a synced data map entry again, do not send it again (server), and\n"
+            + "do not send a value the server already has, nor the same value more than once a second (client). Only text,\n"
+            + "number and true/false entries are compared."),
+
+    /** ログイン時の保護データを、ログインした人にだけ送る（フォークから移した、サーバー） */
+    PROTECTION_LOGIN_SELF("protection_login_self", "mixins.projectxenon.protectlogin.json", true,
+        "Network: when a player logged in, RTM sent all protection data to every player online (entries times players).\n"
+            + "Send it to the player who logged in only. Server side."),
+
+    /** 車両の追跡中のプレイヤーを、まず目印のビットで確かめる（フォークから移した、サーバー） */
+    TRACKING_MASK("tracking_mask", "mixins.projectxenon.trackmask.json", true,
+        "Server load: for every player that moves, Minecraft asks every vehicle whether the player is in range and tracked.\n"
+            + "Answer \"not tracked\" from a 64-bit mask first, without looking up the set. Server side."),
+
+    /** 列車のデータを、列車を見え始めた人にだけ送る（フォークから移した、サーバー） */
+    TRAIN_NBT_WATCHER("train_nbt_watcher", "mixins.projectxenon.nbtwatcher.json", true,
+        "Network: when a player started to see a train, RTM sent the data of that car to everyone on the server. Send it to\n"
+            + "that player only, and again 10 and 40 ticks later (the client drops it when it arrives before the car). Server side."),
+
+    /** チャンクにまたがるレールを置くとき、区間の中心を先に置く（不具合の直し、サーバー） */
+    FIX_RAIL_SECTION_ORDER("fix_rail_section_order", "mixins.projectxenon.railorder.json", true,
+        "Fix: a large rail crossing chunks is placed as sections, and RTM placed all rail blocks before the section centers.\n"
+            + "When a section center was where another section's rail block already was, placing it broke that block and the\n"
+            + "whole rail disappeared. Place the section centers first. Server side."),
+
+    /** モデルパックのSHA-1を覚えておく（フォークから移した） */
+    PACK_DIGEST_CACHE("pack_digest_cache", "mixins.projectxenon.packdigest.json", true,
+        "Startup: RTM read every zip and jar under mods to compute its SHA-1 at every start (most of RTM's construction\n"
+            + "time). Reuse the last SHA-1 while the size and modification time of the file stay the same\n"
+            + "(fixrtm-cache/xenon-pack-digests.txt; deleting it only makes the next start compute them again)."),
+
+    /** mods以下のファイルの一覧を起動の間使い回す（フォークから移した） */
+    FILE_LISTING_CACHE("file_listing_cache", "mixins.projectxenon.filelisting.json", true,
+        "Startup: RTM walked through the mods folder and opened every zip and jar each time it looked for a kind of pack\n"
+            + "(7 times). Make the list once and reuse it while the folders and archives stay unchanged."),
+
+    /** パックのzipの中のファイルを、名前の表から引く（フォークから移した） */
+    ARCHIVE_INDEX("archive_index", "mixins.projectxenon.archiveindex.json", true,
+        "Startup: to read one file from a pack zip, RTM went through all entries of the zip. Look it up in a table of\n"
+            + "names made once per zip (the same file is chosen)."),
+
+    /** 音のzipの中のファイルを、覚えた並びから引く（フォークから移した、クライアント） */
+    SOUND_ZIP_INDEX("sound_zip_index", "mixins.projectxenon.soundindex.json", true,
+        "Startup and sounds: to read one sound, RTM opened the sound zip and went through all its entries. Remember the\n"
+            + "entries once per zip and the answer for each sound (the same file is chosen). Client only."),
+
     /** 列車のチャンクローダーで、横のチャンクを確保しない（chunk_force_skip がオンのときだけ働く、サーバー） */
     CHUNK_LOADER_NARROW("chunk_loader_narrow", null, true,
         "Server: the chunk loader of a train asked for all the chunks around each car, but its ticket keeps only as many\n"
