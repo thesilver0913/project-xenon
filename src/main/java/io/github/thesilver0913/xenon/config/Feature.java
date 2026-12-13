@@ -146,6 +146,28 @@ public enum Feature {
         "Fix: a new formation got the current time in milliseconds as its ID, so formations made in the same millisecond\n"
             + "shared an ID and got mixed up after saving. Give each new formation an unused ID. Server side."),
 
+    /** チャンクローダーの強制読み込みを、結果が変わらないときは呼ばない（フォークから移した、サーバー） */
+    CHUNK_FORCE_SKIP("chunk_force_skip", "mixins.projectxenon.chunkforce.json", true,
+        "Server load: trains and wireless signal converters with the chunk loader on ask Forge to force their chunks every tick,\n"
+            + "and Forge rebuilds the forced chunk table of the whole world on every call. Skip the calls when the forced chunks\n"
+            + "would stay the same. Server side."),
+
+    /** 大型レールの土台をサーバーのtickの巡回から外す（フォークから移した、サーバー） */
+    RAIL_BASE_NO_TICK("rail_base_no_tick", "mixins.projectxenon.railbasetick.json", true,
+        "Server load: the blocks of a large rail other than its center have nothing to do on the server each tick, but every\n"
+            + "one of them was called. Take them out of the server tick list (the rail centers still tick). Server side."),
+
+    /** スクリプトに無い関数を呼んだときの例外を1回だけ出す（フォークから移した） */
+    SCRIPT_MISSING_ONCE("script_missing_once", "mixins.projectxenon.scriptmissing.json", true,
+        "When a pack script lacks a function that RTM calls every tick, RTM logged NoSuchMethodException with a stack trace\n"
+            + "every time. Log it once per script and function, and skip the call afterwards (it returned nothing anyway)."),
+
+    /** 座席など車両に付いた部品の毎tickの処理を減らす（フォークから移した、サーバー） */
+    VEHICLE_PART_TICK("vehicle_part_tick", "mixins.projectxenon.parttick.json", true,
+        "Server load: seats and other parts attached to a vehicle skip the position update while the vehicle does not move,\n"
+            + "skip Minecraft's water, lava, fire and portal checks (they scanned the blocks in their box every tick), and look\n"
+            + "for a missing parent vehicle once a second after the first 2 seconds. Server side."),
+
     /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
     RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
         "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"
