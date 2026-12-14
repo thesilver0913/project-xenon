@@ -31,6 +31,7 @@ public final class XenonConfig {
     private final int memoryWarnPercent;
     private final int scriptReplayDistance;
     private final int vehicleRenderDistance;
+    private final int trainSleepDistance;
     /** translucent_skip で、完全に透明な画素だけに触れる面も半透明の段で省くか */
     private final boolean translucentSkipClear;
     private final boolean translucentSkipShaders;
@@ -82,6 +83,14 @@ public final class XenonConfig {
             0,
             4096,
             "vehicle_render_distance: draw vehicles up to this distance (blocks). 0 = Minecraft's own distance (about 140).");
+        this.trainSleepDistance = cfg.getInt(
+            "train_sleep_distance",
+            CATEGORY_SETTINGS,
+            64,
+            16,
+            1024,
+            "train_sleep: a parked formation with a player nearer than this (blocks) to any of its cars keeps updating\n"
+                + "every tick (for scripts that react to players in the cab and the like).");
         this.translucentSkipClear = cfg.getBoolean(
             "translucent_skip_clear",
             CATEGORY_SETTINGS,
@@ -122,6 +131,10 @@ public final class XenonConfig {
             Runtime.getRuntime()
                 .availableProcessors() - 1,
             1);
+    }
+
+    public int trainSleepDistance() {
+        return trainSleepDistance;
     }
 
     public int scriptReplayDistance() {

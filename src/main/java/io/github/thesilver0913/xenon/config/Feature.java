@@ -279,6 +279,15 @@ public enum Feature {
             + "neighbouring points of each rail (measured once). Always picks the same point as before. A bogie without its\n"
             + "train looks for it once a second after the first 2 seconds. Server side."),
 
+    /** H2：止まっていて誰も動かしていない編成の毎tickの更新を省く（サーバー） */
+    TRAIN_SLEEP("train_sleep", "mixins.projectxenon.trainsleep.json", true,
+        "Server load: a parked train still updated every car every tick (speed, bogies, the server script, collisions,\n"
+            + "chunk loading, ATS). Some packs' server scripts look through every entity in the world for each car, so this grows\n"
+            + "fast with the number of cars. When a formation has stood still for 5 seconds with nobody driving it, no player\n"
+            + "within settings.train_sleep_distance, and the same notch, car states (doors, lights, chunk loader...) and\n"
+            + "coupling, update its cars only once a second. Any change wakes it at once. Positions, speed and states stay\n"
+            + "the same for other mods. Nothing is saved. Server side."),
+
     /** 大型レールの描き直しの依頼を、見た目が変わるときだけにする（クライアントだけ） */
     RAIL_REDRAW("rail_redraw", "mixins.projectxenon.railredraw.json", true,
         "Large rails ask the client to rebuild their chunk section when the rail center is first found and every time the\n"

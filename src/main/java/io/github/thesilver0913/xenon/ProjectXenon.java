@@ -74,6 +74,9 @@ public class ProjectXenon {
         if (config.isEnabled(Feature.MEMORY_GUARD)) {
             io.github.thesilver0913.xenon.guard.MemoryWatch.start(config.memoryWarnPercent());
         }
+        if (XenonLateMixins.isQueued(Feature.TRAIN_SLEEP)) {
+            io.github.thesilver0913.xenon.server.TrainSleep.configure(config.trainSleepDistance());
+        }
         boolean renderGuard = XenonLateMixins.isQueued(Feature.RENDER_GUARD);
         if ((config.isEnabled(Feature.LOAD_GUARD) || config.isEnabled(Feature.MEMORY_GUARD) || renderGuard)
             && event.getSide()
