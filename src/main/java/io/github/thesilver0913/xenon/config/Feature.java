@@ -279,6 +279,19 @@ public enum Feature {
             + "neighbouring points of each rail (measured once). Always picks the same point as before. A bogie without its\n"
             + "train looks for it once a second after the first 2 seconds. Server side."),
 
+    /** G1：台車の当たり判定で、相手にするもの（台車・車止め・生き物）だけを集める（サーバー） */
+    BOGIE_COLLIDE_FILTER("bogie_collide_filter", "mixins.projectxenon.bogiecollide.json", true,
+        "Server load: every moving bogie looked for the entities around it each tick and collected all of them (seats,\n"
+            + "car bodies...), only to skip all but bogies, bumping posts and living things. Collect only those, in the same\n"
+            + "order, so coupling and collisions work exactly as before. Server side."),
+
+    /** G1：車両に付いている台車は、Entityの共通処理（水・溶岩・火・ポータルの判定）をしない（サーバー） */
+    BOGIE_LIGHT_TICK("bogie_light_tick", "mixins.projectxenon.bogietick.json", true,
+        "Server load: bogies attached to a train skip Minecraft's water, lava, fire and portal checks (they scanned the\n"
+            + "blocks in their box every tick), like vehicle_part_tick does for seats. They still remember their previous\n"
+            + "position and are removed below the world. A bogie in water or lava no longer splashes or shows flames.\n"
+            + "Server side."),
+
     /** H2：止まっていて誰も動かしていない編成の毎tickの更新を省く（サーバー） */
     TRAIN_SLEEP("train_sleep", "mixins.projectxenon.trainsleep.json", true,
         "Server load: a parked train still updated every car every tick (speed, bogies, the server script, collisions,\n"
