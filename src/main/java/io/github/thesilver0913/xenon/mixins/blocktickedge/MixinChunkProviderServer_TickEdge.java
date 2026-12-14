@@ -1,15 +1,14 @@
 package io.github.thesilver0913.xenon.mixins.blocktickedge;
 
-import net.minecraft.util.LongHashMap;
-import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.ChunkProviderServer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 /**
  * 草と菌糸が広がる先を調べるために、読み込まれていないチャンクを読み込ませない（{@code block_tick_edge}）。
@@ -21,22 +20,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 同じ場合に草の更新を飛ばしている。
  * <p>
  * {@code BlockGrass} も、それを呼ぶ {@code WorldServer} も本MODより先に読み込まれるので、読み込む側で止める。
- * 読み込まれていないチャンクを頼まれたときだけ呼び出し元を調べ、草か菌糸の更新なら、読み込まずに空のチャンクを返す
- * （草は隣を空気と見て、広がらない）。読み込まれているチャンクを頼まれたときは何もしない。
+ * {@code provideChunk} がチャンクを読み込む呼び出し（{@code loadChunk}）の所で呼び出し元を調べ、草か菌糸の更新なら、
+ * 読み込まずに空のチャンクを返す（草は隣を空気と見て、広がらない）。読み込まれているチャンクを頼まれたときは通らない。
+ * <p>
+ * 0.1.0-pre.10までは {@code provideChunk} の初めで、読み込まれているかを表で先に引いていた。表を引く回数が倍になり、
+ * 表が偏っているとそれだけで重かったので、元の処理が読み込むと決めた所で止める形に変えた（結果は同じ）。
  */
 @Mixin(ChunkProviderServer.class)
 public abstract class MixinChunkProviderServer_TickEdge {
 
     @Shadow
-    public LongHashMap loadedChunkHashMap;
-
-    @Shadow
     private Chunk defaultEmptyChunk;
 
-    @Inject(method = "provideChunk", at = @At("HEAD"), cancellable = true)
-    private void xenon$noLoadForGrass(int x, int z, CallbackInfoReturnable<Chunk> cir) {
-        if (this.loadedChunkHashMap.containsItem(ChunkCoordIntPair.chunkXZ2Int(x, z))) return;
-        if (fromGrassTick()) cir.setReturnValue(this.defaultEmptyChunk);
+    @WrapOperation(
+        method = "provideChunk",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/gen/ChunkProviderServer;loadChunk(II)Lnet/minecraft/world/chunk/Chunk;"),
+        require = 1)
+    private Chunk xenon$noLoadForGrass(ChunkProviderServer self, int x, int z, Operation<Chunk> original) {
+        if (fromGrassTick()) return this.defaultEmptyChunk;
+        return original.call(self, x, z);
     }
 
     private static boolean fromGrassTick() {

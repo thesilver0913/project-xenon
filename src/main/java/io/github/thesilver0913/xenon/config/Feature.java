@@ -292,6 +292,14 @@ public enum Feature {
             + "position and are removed below the world. A bogie in water or lava no longer splashes or shows flames.\n"
             + "Server side."),
 
+    /** 読み込まれたチャンクの表（LongHashMap）の振り分けを偏らなくする（サーバー・クライアント） */
+    CHUNK_HASH_MIX("chunk_hash_mix", "mixins.projectxenon.chunkhash.json", true,
+        "Server load: Minecraft keeps loaded chunks in a hash table that sorted them by x XOR z, so every chunk with the\n"
+            + "same x XOR z landed in the same bucket. The wider the loaded area (players far apart), the longer the buckets\n"
+            + "and the slower every block read and entity update that looks up a chunk. Mix the key before sorting it into a\n"
+            + "bucket. The table and every lookup result stay the same. Also used by the client and other Minecraft tables\n"
+            + "keyed by chunk position. Server and client side."),
+
     /** H2：止まっていて誰も動かしていない編成の毎tickの更新を省く（サーバー） */
     TRAIN_SLEEP("train_sleep", "mixins.projectxenon.trainsleep.json", true,
         "Server load: a parked train still updated every car every tick (speed, bogies, the server script, collisions,\n"
