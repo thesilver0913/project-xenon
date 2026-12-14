@@ -23,7 +23,7 @@ public final class LoadTestCommand extends CommandBase {
     private static final String USAGE = "/rtmlt setup <x> <y> <z> [loops] [straight] | players <n> | trains <formations> [cars] [model[,model2,...]] [chunkLoader] | "
         + "line <formations> [cars] [model[,model2,...]] [gap] (on the existing track you stand on) | "
         + "hakata [formations] [cars] [models] (Shinkaichi - Chiyoda, both tracks) | "
-        + "start [km/h] [riders] | stop | measure [seconds] [label] | status | cleanup";
+        + "start [km/h] [riders] | roam <speed> <radius> scatter|gather ... | stop | measure [seconds] [label] | status | cleanup";
 
     @Override
     public String getCommandName() {
@@ -162,6 +162,44 @@ public final class LoadTestCommand extends CommandBase {
                     say(sender, line);
                 }
                 say(sender, "probe done");
+                return;
+            }
+            case "roam": {
+                // /rtmlt roam <speed> <radius> scatter <x0> <z0> <x1> <z1> | gather <x> <z> <spread> | off
+                if (args.length >= 2 && args[1].equals("off")) {
+                    FakePlayers.roamSpeed = 0.0D;
+                    say(sender, "roam off");
+                    return;
+                }
+                if (args.length < 7) {
+                    throw new WrongUsageException(
+                        "/rtmlt roam <speed> <radius> scatter <x0> <z0> <x1> <z1> | gather <x> <z> <spread> | off");
+                }
+                double speed = parseDoubleBounded(sender, args[1], 0.0D, 5.0D);
+                double radius = parseDoubleBounded(sender, args[2], 0.5D, 256.0D);
+                boolean gather = args[3].equals("gather");
+                int n = gather
+                    ? FakePlayers.roam(
+                        speed,
+                        radius,
+                        true,
+                        parseDouble(sender, args[4]),
+                        parseDouble(sender, args[5]),
+                        0,
+                        0,
+                        parseDouble(sender, args[6]))
+                    : FakePlayers.roam(
+                        speed,
+                        radius,
+                        false,
+                        parseDouble(sender, args[4]),
+                        parseDouble(sender, args[5]),
+                        parseDouble(sender, args[6]),
+                        parseDouble(sender, args.length >= 8 ? args[7] : args[6]),
+                        0);
+                say(
+                    sender,
+                    (gather ? "gathered " : "scattered ") + n + " fake players, walking at " + speed + " blocks/tick");
                 return;
             }
             case "walk": {

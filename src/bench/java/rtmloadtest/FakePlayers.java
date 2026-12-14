@@ -51,6 +51,10 @@ public final class FakePlayers {
          * 次に座席を探すtick
          */
         int nextSeatTry;
+        /**
+         * 歩き回るときの中心と、円の上の角度 (列車に付いていない人だけ)
+         */
+        double homeX, homeY, homeZ, angle;
 
         Fake(EntityPlayerMP player) {
             this.player = player;
@@ -58,6 +62,44 @@ public final class FakePlayers {
     }
 
     public static final List<Fake> PLAYERS = new ArrayList<>();
+
+    /**
+     * 列車に付いていない人が歩く速さ (ブロック/tick、0なら立ったまま) と、歩く円の半径
+     */
+    public static double roamSpeed, roamRadius = 6.0D;
+
+    /**
+     * 列車に付いていない人を歩かせる。<br>
+     * scatter: 中心を (x0,z0)〜(x1,z1) の中にばらまく (乱数の種は決まっている)。gather: 中心を (x0,z0) のまわり spread ブロックに集める。
+     *
+     * @return 歩かせる人数
+     */
+    public static int roam(double speed, double radius, boolean gather, double x0, double z0, double x1, double z1,
+        double spread) {
+        roamSpeed = speed;
+        roamRadius = radius;
+        java.util.Random random = new java.util.Random(20261214L);
+        int n = 0;
+        for (Fake fake : PLAYERS) {
+            if (fake.follow != null || fake.player.isDead) {
+                continue;
+            }
+            if (fake.player.ridingEntity != null) {
+                fake.player.mountEntity(null);
+            }
+            if (gather) {
+                fake.homeX = x0 + (random.nextDouble() * 2.0D - 1.0D) * spread;
+                fake.homeZ = z0 + (random.nextDouble() * 2.0D - 1.0D) * spread;
+            } else {
+                fake.homeX = x0 + random.nextDouble() * (x1 - x0);
+                fake.homeZ = z0 + random.nextDouble() * (z1 - z0);
+            }
+            fake.homeY = fake.player.posY;
+            fake.angle = random.nextDouble() * Math.PI * 2.0D;
+            ++n;
+        }
+        return n;
+    }
 
     private FakePlayers() {}
 
@@ -379,6 +421,14 @@ public final class FakePlayers {
                 } else {
                     player.setPosition(car.posX, car.posY + 1.0D, car.posZ);
                 }
+                scm.updatePlayerPertinentChunks(player);
+            } else if (roamSpeed > 0.0D && player.ridingEntity == null) {
+                // 円の上を歩く (クライアントが移動パケットを送ってきたときと同じ処理)
+                fake.angle += roamSpeed / Math.max(roamRadius, 0.5D);
+                player.setPosition(
+                    fake.homeX + Math.cos(fake.angle) * roamRadius,
+                    fake.homeY,
+                    fake.homeZ + Math.sin(fake.angle) * roamRadius);
                 scm.updatePlayerPertinentChunks(player);
             }
         }

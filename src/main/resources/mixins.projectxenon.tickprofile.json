@@ -10,7 +10,8 @@
     "MixinRtmEntity_TickProfile",
     "MixinEntityTrainBase_TickProfile",
     "MixinEntityBogie_TickProfile",
-    "MixinVehicleTrackerEntry_TickProfile"
+    "MixinVehicleTrackerEntry_TickProfile",
+    "MixinEntityTracker_TickProfile"
   ],
   "client": [],
   "server": []

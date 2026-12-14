@@ -86,10 +86,20 @@ public final class TickProfiler {
         add(SECTIONS, name, System.nanoTime() - start, null);
     }
 
+    /** 内訳を、1tick分まとめて足す（時間は合計、回数は calls） */
+    public static void sectionTotal(String name, long nanos, long calls) {
+        if (!active) return;
+        add(SECTIONS, name, nanos, null, calls);
+    }
+
     private static void add(Map<String, Stat> map, String key, long dt, Object where) {
+        add(map, key, dt, where, 1);
+    }
+
+    private static void add(Map<String, Stat> map, String key, long dt, Object where, long calls) {
         Stat s = map.get(key);
         if (s == null) map.put(key, s = new Stat());
-        s.calls++;
+        s.calls += calls;
         s.nanos += dt;
         if (dt > s.maxNanos) {
             s.maxNanos = dt;
