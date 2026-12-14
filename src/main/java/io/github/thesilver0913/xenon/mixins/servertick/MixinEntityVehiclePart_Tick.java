@@ -27,6 +27,9 @@ import jp.ngt.rtm.entity.vehicle.EntityVehicleBase;
  * 毎tick調べるので、座席の数だけ負荷になっていた。前の位置を覚えることと、奈落に落ちたら消すことはする</li>
  * </ul>
  * クライアントと、車両から外れた部品は今までどおり。
+ * <p>
+ * 更新の本体は本番ではsrgの名前（{@code func_70071_h_}）なので、差し込み先の名前は {@code remap = true} で変換させる。
+ * 0.1.0-pre.10までは変換させておらず、この3か所が当たっていなかった（{@code require = 1} で当たらなければ止まるようにした）。
  */
 @Mixin(value = EntityVehiclePart.class, remap = false)
 public abstract class MixinEntityVehiclePart_Tick extends Entity {
@@ -60,7 +63,10 @@ public abstract class MixinEntityVehiclePart_Tick extends Entity {
         method = "onUpdate()V",
         at = @At(
             value = "INVOKE",
-            target = "Ljp/ngt/rtm/entity/train/parts/EntityVehiclePart;loadTrainFromUUID(Ljava/util/UUID;)Z"))
+            target = "Ljp/ngt/rtm/entity/train/parts/EntityVehiclePart;loadTrainFromUUID(Ljava/util/UUID;)Z",
+            remap = false),
+        remap = true,
+        require = 1)
     private boolean xenon$searchLess(EntityVehiclePart self, UUID uuid, Operation<Boolean> original) {
         int n = this.xenon$parentSearches++;
         if (n < 40 || n % 20 == 0) return original.call(self, uuid);
@@ -69,7 +75,9 @@ public abstract class MixinEntityVehiclePart_Tick extends Entity {
 
     @WrapOperation(
         method = "onUpdate()V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;onUpdate()V", remap = true))
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;onUpdate()V", remap = true),
+        remap = true,
+        require = 1)
     private void xenon$lightEntityUpdate(EntityVehiclePart self, Operation<Void> original) {
         if (this.worldObj.isRemote || this.isIndependent || this.parent == null || this.parent.isDead) {
             original.call(self);
@@ -89,7 +97,10 @@ public abstract class MixinEntityVehiclePart_Tick extends Entity {
         method = "onUpdate()V",
         at = @At(
             value = "INVOKE",
-            target = "Ljp/ngt/rtm/entity/train/parts/EntityVehiclePart;updatePartPos(Ljp/ngt/rtm/entity/vehicle/EntityVehicleBase;)V"))
+            target = "Ljp/ngt/rtm/entity/train/parts/EntityVehiclePart;updatePartPos(Ljp/ngt/rtm/entity/vehicle/EntityVehicleBase;)V",
+            remap = false),
+        remap = true,
+        require = 1)
     private void xenon$updateIfMoved(EntityVehiclePart self, EntityVehicleBase v, Operation<Void> original) {
         if (!this.worldObj.isRemote && !this.needsUpdatePos
             && this.xenon$posCached
