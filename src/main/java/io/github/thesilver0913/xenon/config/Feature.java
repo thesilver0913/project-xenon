@@ -300,6 +300,11 @@ public enum Feature {
             + "bucket. The table and every lookup result stay the same. Also used by the client and other Minecraft tables\n"
             + "keyed by chunk position. Server and client side."),
 
+    /** プレイヤーにチャンクを送るたびの、追跡している全エンティティの探しをやめる（サーバー） */
+    CHUNK_SEND_LOOKUP("chunk_send_lookup", "mixins.projectxenon.chunksend.json", true,
+        "Server load: for every chunk sent to a player, Minecraft went through every tracked entity in the world to find the\n"
+            + "ones in that chunk. Take them from the chunk's own list instead. What each player sees stays the same. Server side."),
+
     /** H2：止まっていて誰も動かしていない編成の毎tickの更新を省く（サーバー） */
     TRAIN_SLEEP("train_sleep", "mixins.projectxenon.trainsleep.json", true,
         "Server load: a parked train still updated every car every tick (speed, bogies, the server script, collisions,\n"

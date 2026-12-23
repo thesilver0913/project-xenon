@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.entity.EntityTracker;
 import net.minecraft.entity.EntityTrackerEntry;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.world.chunk.Chunk;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,6 +24,7 @@ import io.github.thesilver0913.xenon.profile.TickProfiler;
  * <li>4ブロック以上動いたプレイヤーごとに、追跡している全エンティティを確かめ直す総当たり。時間は全体から前者を引いて出し、
  * 回数は確かめた組（プレイヤーとエンティティ）の数</li>
  * </ul>
+ * プレイヤーにチャンクを送るたびの、そのチャンクのエンティティの探しも測る。<br>
  * 前者は1つずつ時計を読むので、その分だけ少し多めに出る。サーバーだけ（EntityTrackerはサーバーにしかない）。
  */
 @Mixin(EntityTracker.class)
@@ -73,5 +75,16 @@ public abstract class MixinEntityTracker_TickProfile {
     private void xenon$countPair(EntityTrackerEntry entry, EntityPlayerMP player, Operation<Void> original) {
         if (TickProfiler.active) xenon$pairs++;
         original.call(entry, player);
+    }
+
+    @WrapMethod(method = "func_85172_a")
+    private void xenon$timeSentChunk(EntityPlayerMP player, Chunk chunk, Operation<Void> original) {
+        if (!TickProfiler.active) {
+            original.call(player, chunk);
+            return;
+        }
+        long start = System.nanoTime();
+        original.call(player, chunk);
+        TickProfiler.sectionTotal("EntityTracker: chunk sent to player", System.nanoTime() - start, 1);
     }
 }
