@@ -51,6 +51,8 @@ public final class RideWatch {
     private String lastRideContext = "";
     private int lastVehicleTicks = -1;
     private long vehicleFrozenSince = -1;
+    /** 列車が走り始めたtick。止まっている間は -1 */
+    private long movingSince = -1;
     private final Set<String> active = new HashSet<>();
     private long okSince;
     private boolean notifiedThisEpisode;
@@ -140,6 +142,7 @@ public final class RideWatch {
             lastRide = ride;
             lastVehicleTicks = -1;
             vehicleFrozenSince = -1;
+            movingSince = -1;
         }
         String context = context(player, ride);
         lastRideContext = context;
@@ -183,7 +186,10 @@ public final class RideWatch {
             }
             lastVehicleTicks = vehicle.ticksExisted;
             Long last = lastMovementPacket.get(vehicle.getEntityId());
-            if (moving && last != null && tick - last > PACKET_STALE_TICKS) {
+            // 止まっている間は位置を送らないので、走り始めてから数える
+            if (!moving) movingSince = -1;
+            else if (movingSince < 0) movingSince = tick;
+            if (moving && last != null && tick - Math.max(last, movingSince) > PACKET_STALE_TICKS) {
                 found.add("no_packet");
                 report("no_packet", "no position packet for the moving train for " + (tick - last) + " ticks", context);
             }
