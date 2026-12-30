@@ -329,6 +329,14 @@ public enum Feature {
             + "tens of seconds right after joining a server with many lights. Skip putting the same block again on the client.\n"
             + "The light stays as the server sent it. Client only. Does nothing without ForgeMultipart."),
 
+    /** 高速で走る編成の連結面のめり込みを抑える（クライアントだけ） */
+    TRAIN_SMOOTH("train_smooth", "mixins.projectxenon.trainsmooth.json", true,
+        "Coupled cars clipped into each other or drifted apart at high speed. Two causes: a car jumped to the position stored in\n"
+            + "its data whenever the data was sent again (each time someone starts to see it), and each car moved to its last\n"
+            + "received position on its own, so cars whose packets came at different ticks were drawn at different times.\n"
+            + "Keep the position of a moving train when its data arrives, and start all cars of a formation in the same tick\n"
+            + "toward positions of the same time (waits up to 2 ticks). Trains only, not cars or planes. Client only."),
+
     /** 列車からの振り落としを調べるため、乗っている状態がおかしくなった瞬間をログに出す（クライアントだけ、測るだけ） */
     RIDE_WATCH("ride_watch", "mixins.projectxenon.ridewatch.json", true,
         "Investigation: while riding an RTM seat, floor or vehicle, log the moment something goes wrong (the seat has no train\n"

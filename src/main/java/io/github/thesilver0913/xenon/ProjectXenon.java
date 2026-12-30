@@ -118,6 +118,13 @@ public class ProjectXenon {
                 .register(new io.github.thesilver0913.xenon.ride.RideWatch());
         }
 
+        if (XenonLateMixins.isQueued(Feature.TRAIN_SMOOTH) && event.getSide()
+            .isClient()) {
+            FMLCommonHandler.instance()
+                .bus()
+                .register(io.github.thesilver0913.xenon.smooth.TrainSmoothing.INSTANCE);
+        }
+
         if (config.isEnabled(Feature.PROFILE) && event.getSide()
             .isClient()) {
             // RenderProfilerはクライアントのクラスを使うので、クライアントのときだけ読み込む
